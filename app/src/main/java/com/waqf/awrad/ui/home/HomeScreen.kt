@@ -60,7 +60,9 @@ import java.util.Date
 private data class Featured(val key: String, val label: String, val glyph: String)
 
 private val featuredOrder = listOf(
-    Featured("morning_evening", "الصباح والمساء", "☀"),
+    Featured("morning", "الصباح", "☀"),
+    Featured("evening", "المساء", "☾"),
+    Featured("morning_evening", "الصباح والمساء", "✺"),
     Featured("sleep", "النوم", "☾"),
     Featured("wake", "الاستيقاظ", "✧"),
     Featured("after_prayer", "بعد الصلاة", "۞"),
@@ -168,7 +170,9 @@ private fun Header(
             DateFormat.getDateInstance(DateFormat.LONG, ULocale("ar@calendar=islamic-umalqura")).format(Date())
         }.getOrDefault("")
     }
-    val morningEvening = cats.firstOrNull { it.featured == "morning_evening" }
+    // بطاقة الوقت: جلسة الصباح أو المساء، فإن لم تُبنَ بعدُ فالباب الجامع
+    val session = cats.firstOrNull { it.featured == if (isMorning) "morning" else "evening" }
+        ?: cats.firstOrNull { it.featured == "morning_evening" }
 
     PatternBackground(
         Modifier
@@ -184,7 +188,7 @@ private fun Header(
                 Column(Modifier.weight(1f)) {
                     Text(hijri, color = Color(0xFFB9CCC6), style = MaterialTheme.typography.bodySmall)
                     Text("أوراد", color = Brand.GoldLight, style = MaterialTheme.typography.displaySmall)
-                    Text("أذكار اليوم والليلة من الصحيح المسند", color = Color(0xFFC8DAD4), style = MaterialTheme.typography.bodySmall)
+                    Text("أذكار اليوم والليلة من قبس مختار", color = Color(0xFFC8DAD4), style = MaterialTheme.typography.bodySmall)
                 }
                 Emblem(size = 52.dp)
             }
@@ -196,7 +200,7 @@ private fun Header(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
                     .background(Color.White.copy(alpha = 0.07f))
-                    .clickable(enabled = morningEvening != null) { morningEvening?.let { onOpenCategory(it.id) } }
+                    .clickable(enabled = session != null) { session?.let { onOpenCategory(it.id) } }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

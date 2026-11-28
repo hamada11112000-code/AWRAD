@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+يبني `app/src/main/assets/azkar.json` من المراجَع من «قبس مختار».
+
+المدخلات:
+  content/qabas/reviewed/bab_*.json   الأبواب المراجَعة بالصور
+  content/qabas/quran.json            نصّ الآيات بالرسم العثماني المشكول
+
+المخرجات: فئات التطبيق، وأولها جلستا «أذكار الصباح» و«أذكار المساء»
+المبنيّتان من حقل `time`، ثم أبواب الكتاب كما هي.
+
+حُرّاس لا يُتجاوزون:
+  * حذف الحركات من `zikrVocalized` يجب أن يطابق `zikr` حرفًا بحرف.
+  * كل `quran_ref` يجب أن يوجد في `quran.json`، ولا يُكتب حرف قرآن هنا.
+  * المدخل الذي لا ذكر فيه ولا آية لا يدخل جلسةً، ويبقى في بابه.
+
+التشغيل:  python3 tools/build_qabas.py  [--check]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REVIEWED = ROOT / "content" / "qabas" / "reviewed"
+QURAN = ROOT / "content" / "qabas" / "quran.json"
+OUT = ROOT / "app" / "src" / "main" / "assets" / "azkar.json"
+
+HARAKAT = "ً-ْٰۖ-ۭ"
+BOOK = {"title": "قبس مختار من صحيح الأذكار", "author": "مصطفى بن العدوي"}
+
+# أي باب يظهر على بطاقات الصفحة الرئيسية
+FEATURED = {
+    "أذكار الصباح والمساء": "morning_evening",
+    "أذكار النوم قراءة المعوذات والنفث بها": "sleep",
+    "الذكر بعد الصلاة": "after_prayer",
+}
+
+
+def strip_harakat(s: str) -> str:
+    return re.sub(f"[{HARAKAT}ـ]", "", s)
+
+
+def load_quran() -> dict[int, dict[int, str]]:
+    q = json.loads(QURAN.read_text(encoding="utf-8"))
+    out: dict[int, dict[int, str]] = {}
+    for key, v in q.items():
+        if key.startswith("_"):
+            continue
+        out[v["surah"]] = {a["ayah"]: a["text"] for a in v["ayat"]}
+    return out
+
+
+def quran_names() -> dict[int, str]:
+    q = json.loads(QURAN.read_text(encoding="utf-8"))
+    return {v["surah"]: v["name"] for k, v in q.items() if not k.startswith("_")}
+
+
+def render_refs(refs: list[str], ayat, names, errs: list[str]) -> tuple[str, str]:
+    """نصّ الآيات كما في المصحف، ولا يُكتب منه حرف هنا."""
+    parts, labels = [], []
+    for r in refs:
+        s, _, rng = r.partition(":")
+        lo, _, hi = rng.partition("-")
+        s, lo, hi = int(s), int(lo), int(hi or lo)
+        got = []
+        for a in range(lo, hi + 1):
+            if a not in ayat.get(s, {}):
+                errs.append(f"آية غير موجودة في quran.json: {s}:{a}")
+                return "", ""
+            got.append(ayat[s][a])
+        parts.append("﴿" + " ".join(got) + "﴾")
+        labels.append(names[s] if lo == 1 and hi == len(ayat[s]) else f"{names[s]} {lo}")
+    return "\n".join(parts), "، ".join(labels)
+
+
+def source_line(page: int) -> str:
+    digits = str(page).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+    return f"قبس مختار من صحيح الأذكار، ص{digits}"
+
+
+def grade_line(e: dict) -> str:
+    syms = "، ".join(e.get("symbols", []))
+    return f"{e.get('grade','')} [{syms}]" if syms else e.get("grade", "")
+
+
+def make_item(e: dict, iid: str, ayat, names, errs,
+              evening: bool = False, in_session: bool = False) -> dict | None:
+    voc, plain = e["zikrVocalized"], e["zikr"]
+    if strip_harakat(voc) != plain:
+        errs.append(f"المدخل {e['n']}: التشكيل لا يطابق المجرّد حرفًا بحرف")
+        return None
+    if evening and e.get("variants", {}).get("evening"):
+        v = e["variants"]["evening"]
+        if strip_harakat(v["zikrVocalized"]) != v["zikr"]:
+            errs.append(f"المدخل {e['n']}: صيغة المساء لا يطابق تشكيلها مجرّدها")
+            return None
+        voc = v["zikrVocalized"]
+
+    text, ref, named = "", "", ""
+    if e.get("quran_ref"):
+        text, ref = render_refs(e["quran_ref"], ayat, names, errs)
+        # المتلوّ هو الآيات نفسها؛ ولفظ الحديث الذي سمّاها يصير عنوانًا لها
+        if text:
+            named, voc = voc, ""
+
+    body = voc or text
+    if not body:
+        # لا ذكر محكيّ ولا آية: يسقط من الجلسة، ويبقى في بابه بفضله
+        if in_session:
+            return None
+        body = e.get("fadl") or ""
+        if not body:
+            return None
+        return {
+            "id": iid, "type": "text", "num": e["n"],
+            "page": e.get("page_small", 0), "subheading": e.get("heading", ""),
+            "zikr": "", "text": body, "count": 0, "fadl": "",
+            "grade": grade_line(e), "source": source_line(e.get("page_small", 0)),
+            "ref": "",
+        }
+    return {
+        "id": iid,
+        "type": "ayah" if (text and not voc) else "hadith",
+        "num": e["n"],
+        "page": e.get("page_small", 0),
+        "subheading": e.get("heading", "") or named,
+        "zikr": body,
+        "count": e.get("count") or 0,
+        "fadl": e.get("fadl") or "",
+        "grade": grade_line(e),
+        "source": source_line(e.get("page_small", 0)),
+        "ref": ref,
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true", help="تحقّق بلا كتابة")
+    a = ap.parse_args()
+
+    ayat, names, errs = load_quran(), quran_names(), []
+    babs = []
+    for f in sorted(REVIEWED.glob("bab_*.json")):
+        babs.append((f.stem, json.loads(f.read_text(encoding="utf-8"))))
+    if not babs:
+        sys.exit("لا أبواب مراجَعة في content/qabas/reviewed.")
+
+    cats, morning, evening = [], [], []
+    for stem, b in babs:
+        items = []
+        for i, e in enumerate(b["entries"], 1):
+            it = make_item(e, f"{stem}-{i}", ayat, names, errs)
+            if it:
+                items.append(it)
+            t = e.get("time")
+            if t in ("morning", "both"):
+                m = make_item(e, f"m-{e['n']}", ayat, names, errs, in_session=True)
+                if m:
+                    morning.append(m)
+            if t in ("evening", "both"):
+                v = make_item(e, f"e-{e['n']}", ayat, names, errs,
+                              evening=True, in_session=True)
+                if v:
+                    evening.append(v)
+        cats.append({
+            "id": stem.replace("bab_", "c"),
+            "title": b["bab"],
+            "bookTitle": b["bab"],
+            "page": b["pages_small"][0],
+            "featured": FEATURED.get(b["bab"]),
+            "items": items,
+        })
+
+    sessions = []
+    if morning:
+        sessions.append({"id": "morning", "title": "أذكار الصباح", "bookTitle": "",
+                         "page": 0, "featured": "morning", "items": morning})
+    if evening:
+        sessions.append({"id": "evening", "title": "أذكار المساء", "bookTitle": "",
+                         "page": 0, "featured": "evening", "items": evening})
+
+    lib = {"version": 2, "book": BOOK, "categories": sessions + cats}
+
+    print(f"أبواب: {len(cats)}   أذكار الصباح: {len(morning)}   المساء: {len(evening)}")
+    print(f"مداخل جملةً: {sum(len(c['items']) for c in cats)}")
+    if errs:
+        print("\nأخطاء:")
+        for e in errs:
+            print("  -", e)
+        sys.exit("لم يُكتب شيء.")
+    if a.check:
+        print("التحقّق سليم، ولم يُكتب شيء (--check).")
+        return
+    OUT.write_text(json.dumps(lib, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"\nكُتب: {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

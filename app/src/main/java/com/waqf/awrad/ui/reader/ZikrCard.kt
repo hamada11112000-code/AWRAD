@@ -48,7 +48,8 @@ import com.waqf.awrad.ui.theme.AwradTheme
 
 /**
  * One entry of the book: the zikr in large script, its virtue (الفضل) beneath,
- * and the chain of narration, source and takhrij folded away behind a toggle.
+ * with the source, grade and takhrij folded away behind a toggle.
+ * «قبس مختار» prints no chain of narration, so that field stays empty.
  */
 @Composable
 fun ZikrCard(
@@ -182,7 +183,7 @@ private fun DetailsToggle(expanded: Boolean, onClick: () -> Unit) {
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                if (expanded) "إخفاء الإسناد والتخريج" else "إظهار الإسناد والتخريج",
+                if (expanded) "إخفاء المصدر والتخريج" else "إظهار المصدر والتخريج",
                 color = c.goldInk,
                 style = MaterialTheme.typography.labelLarge,
             )
