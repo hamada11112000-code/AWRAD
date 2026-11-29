@@ -117,7 +117,7 @@ def make_item(e: dict, iid: str, ayat, names, errs,
         if not body:
             return None
         return {
-            "id": iid, "type": "text", "num": e["n"],
+            "id": iid, "type": "text", "num": e.get("_display_num", e["n"]),
             "page": e.get("page_small", 0), "subheading": e.get("heading", ""),
             "zikr": "", "text": body, "count": 0, "fadl": "",
             "grade": grade_line(e), "source": source_line(e.get("page_small", 0)),
@@ -126,7 +126,7 @@ def make_item(e: dict, iid: str, ayat, names, errs,
     return {
         "id": iid,
         "type": "ayah" if (text and not voc) else "hadith",
-        "num": e["n"],
+        "num": e.get("_display_num", e["n"]),
         "page": e.get("page_small", 0),
         "subheading": e.get("heading", "") or named,
         "zikr": body,
@@ -149,6 +149,15 @@ def main() -> None:
         babs.append((f.stem, json.loads(f.read_text(encoding="utf-8"))))
     if not babs:
         sys.exit("لا أبواب مراجَعة في content/qabas/reviewed.")
+
+    # ترقيمٌ عامّ بترتيب الصفحات: حقل n في ملفات المراجعة محلّيٌّ لكل باب
+    # ويتصادم بين بابين إذا وجد مراجعٌ مدخلًا زائدًا، فلا يصلح للعرض.
+    babs.sort(key=lambda sb: (sb[1]["pages_small"][0], sb[0]))
+    seq = 0
+    for _stem, b in babs:
+        for e in b["entries"]:
+            seq += 1
+            e["_display_num"] = seq
 
     cats, morning, evening = [], [], []
     for stem, b in babs:
