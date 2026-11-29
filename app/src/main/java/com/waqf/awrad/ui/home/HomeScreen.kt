@@ -188,9 +188,9 @@ private fun Header(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(hijri, color = Color(0xFFB9CCC6), style = MaterialTheme.typography.bodySmall)
+                    Text(hijri, color = c.mute, style = MaterialTheme.typography.bodySmall)
                     Text("أوراد", color = c.gold, style = MaterialTheme.typography.displaySmall)
-                    Text("أذكار اليوم والليلة من قبس مختار", color = Color(0xFFC8DAD4), style = MaterialTheme.typography.bodySmall)
+                    Text("أذكار اليوم والليلة من قبس مختار", color = c.inkSoft, style = MaterialTheme.typography.bodySmall)
                 }
                 Emblem(size = 52.dp)
             }
@@ -224,7 +224,7 @@ private fun Header(
                     )
                     Text(
                         if (isMorning) "ابدأ يومك بذكر الله" else "اختم يومك بذكر الله",
-                        color = Color(0xFFC8DAD4),
+                        color = c.inkSoft,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -257,7 +257,7 @@ private fun Header(
                         if (daily.awrad.isEmpty()) "أنشئ وردك اليومي وحدد عدده"
                         else "${daily.completed.ar()} من ${daily.awrad.size.ar()} مكتملة" +
                             if (daily.streak > 0) " · ${daily.streak.ar()} يوم متتالٍ" else "",
-                        color = Color(0xFFC8DAD4),
+                        color = c.inkSoft,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

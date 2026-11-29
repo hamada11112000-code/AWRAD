@@ -141,8 +141,10 @@ fun ProgressRing(
     fraction: Float,
     modifier: Modifier = Modifier,
     stroke: Dp = 6.dp,
-    track: Color = Color.White.copy(alpha = 0.14f),
-    color: Color = Brand.GoldLight,
+    // Defaults come from the palette, not from a fixed white and gold: on «مِحبرة» or «زَيْتون»
+    // a white track on cream paper is invisible.
+    track: Color = AwradTheme.colors.track,
+    color: Color = AwradTheme.colors.gold,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val anim by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(450), label = "ring")
@@ -160,7 +162,7 @@ fun ProgressRing(
     }
 }
 
-/** Rounded linear bar with a gold→green fill. */
+/** Rounded linear bar filled from the palette's ring colour to its gold. */
 @Composable
 fun ProgressBar(fraction: Float, modifier: Modifier = Modifier) {
     val c = AwradTheme.colors
@@ -177,7 +179,7 @@ fun ProgressBar(fraction: Float, modifier: Modifier = Modifier) {
                 .fillMaxWidth(anim)
                 .height(6.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(Brush.horizontalGradient(listOf(Brand.TealBright, Brand.Gold)))
+                .background(Brush.horizontalGradient(listOf(c.accent, c.gold)))
         )
     }
 }

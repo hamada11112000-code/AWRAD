@@ -8,7 +8,6 @@
 | `noto_sans_arabic_*.ttf` | Noto Sans Arabic | نصّ الذكر، خيار «حديث» (الافتراضي) |
 | `amiri_*.ttf` | Amiri | نصّ الذكر، خيار «أميري» |
 | `scheherazade_*.ttf` | Scheherazade New | نصّ الذكر، خيار «شهرزاد» |
-| `tajawal_*.ttf` | Tajawal | لم يبقَ مستعملًا، ويُحذف عند تنظيف الموارد |
 
 ## لماذا لا يُعرض نصّ الذكر بخطّ ريدكس
 

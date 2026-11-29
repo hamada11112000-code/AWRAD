@@ -1,6 +1,16 @@
 package com.waqf.awrad.ui.awrad
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -68,20 +78,44 @@ fun WirdCounterScreen(
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.5f), label = "press")
     val done = count >= wird.target
+    val motion = AwradTheme.motion
+    val scope = rememberCoroutineScope()
+
+    // The same gesture as the reader: the ripple starts where the finger landed, and the ring
+    // takes one pulse. See ui/reader/ReaderScreen.kt.
+    val ripple = remember { Animatable(1f) }
+    var rippleAt by remember { mutableStateOf(Offset.Zero) }
+    val pulse = remember { Animatable(0f) }
 
     PatternBackground(Modifier.fillMaxSize()) {
+        if (motion && ripple.value < 1f) {
+            val prog = ripple.value
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(
+                    color = c.aura.copy(alpha = c.aura.alpha * (1f - prog)),
+                    radius = size.maxDimension * 1.05f * prog,
+                    center = rippleAt,
+                )
+            }
+        }
         Column(
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .clickable(interactionSource = source, indication = null) {
-                    if (!done) {
+                .pointerInput(wird.id, wird.target, haptics) {
+                    detectTapGestures { at ->
+                        if (done) return@detectTapGestures
                         if (haptics) {
                             view.performHapticFeedback(
                                 if (count + 1 >= wird.target) HapticFeedbackConstants.LONG_PRESS
                                 else HapticFeedbackConstants.KEYBOARD_TAP
                             )
+                        }
+                        if (motion) {
+                            rippleAt = at
+                            scope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(620)) }
+                            scope.launch { pulse.snapTo(0f); pulse.animateTo(1f, tween(340)) }
                         }
                         onIncrement()
                     }
@@ -122,11 +156,14 @@ fun WirdCounterScreen(
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(36.dp))
+                // 0→1 once per count: swell a little, then settle.
+                val swell = if (!motion || pulse.value >= 1f) 1f
+                else 1f + 0.06f * kotlin.math.sin(pulse.value * Math.PI).toFloat()
                 ProgressRing(
                     fraction = count.toFloat() / wird.target,
                     modifier = Modifier
                         .size(230.dp)
-                        .scale(scale),
+                        .scale(scale * swell),
                     stroke = 9.dp,
                     color = c.gold,
                 ) {
@@ -139,13 +176,13 @@ fun WirdCounterScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                if (done) "✓" else count.ar(),
+                                if (done) "✓" else (wird.target - count).ar(),
                                 color = if (done) c.gold else c.ink,
                                 fontSize = 60.sp,
                                 fontWeight = FontWeight.ExtraBold,
                             )
                             Text(
-                                if (done) "تم الورد بحمد الله" else "من ${wird.target.ar()}",
+                                if (done) "تمّ الورد بحمد اللّه" else "من ${wird.target.ar()}",
                                 color = c.gold,
                                 style = MaterialTheme.typography.titleSmall,
                             )
@@ -154,9 +191,9 @@ fun WirdCounterScreen(
                 }
             }
             Text(
-                if (done) "تقبّل الله منك" else "اضغط في أي مكان للعدّ",
+                if (done) "تقبّل اللّه منك" else "اضغط في أيّ موضع للعدّ",
                 Modifier.padding(bottom = 28.dp),
-                color = Color(0xFFB9CCC6),
+                color = c.mute,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

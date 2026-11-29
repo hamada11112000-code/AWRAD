@@ -131,7 +131,7 @@ private fun Hero(daily: DailyState) {
                 .padding(20.dp)
         ) {
             Text("أورادي اليومية", color = c.gold, style = MaterialTheme.typography.displaySmall)
-            Text("وردٌ تلزم به نفسك كل يوم، يتجدد عدّه مع كل صباح", color = Color(0xFFC8DAD4), style = MaterialTheme.typography.bodySmall)
+            Text("وردٌ تلزم به نفسك كل يوم، يتجدد عدّه مع كل صباح", color = c.inkSoft, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressRing(daily.fraction, Modifier.size(84.dp), stroke = 7.dp) {
