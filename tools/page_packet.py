@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PDF = ROOT / "قبس-مختار.pdf"
+MIN_BAND = 0.45          # أدنى نسبةٍ من ارتفاع الصفحة تُقَصّ
 HONOR = {"ﭬ": "رضي الله عنه", "ﭭ": "رضي الله عنهما", "ڤ": "رضي الله عنها"}
 
 
@@ -106,6 +107,16 @@ def main() -> None:
         y0 = max(0, min(s[0] for s in body) - a.pad)
         y1 = min(PH, max(s[0] + s[3] for s in body) + a.pad)
 
+        # صفحةٌ قليلةُ الخطّ العريض تُقَصّ شريحةً ضيّقة فيضيع معها سطر الحكم أو
+        # العنوان المزخرف (حدث في ص١١٩: قُصَّت على ٩٪). فيُفرض حدٌّ أدنى للشريحة.
+        if y1 - y0 < MIN_BAND * PH:
+            mid = (y0 + y1) / 2
+            half = MIN_BAND * PH / 2
+            y0, y1 = max(0, mid - half), min(PH, mid + half)
+            if y1 - y0 < MIN_BAND * PH:               # قربَ حافّة الصفحة
+                y0, y1 = (0, min(PH, MIN_BAND * PH)) if y0 == 0 \
+                    else (max(0, PH - MIN_BAND * PH), PH)
+
         base = out / f"p{p:03d}"
         subprocess.run(["pdftoppm", "-r", str(a.dpi), "-gray", "-png",
                         "-f", str(p), "-l", str(p), str(PDF), str(base)], check=True)
@@ -120,7 +131,7 @@ def main() -> None:
         hon = [HONOR[c] for s in ss for c in s[5] if c in HONOR]
         md += [f"## ص{p}", "",
                f"- صورة الذكر: `{dst.relative_to(ROOT)}`  "
-               f"(قُصَّت على {100*(y1-y0)//PH}٪ من الصفحة)",
+               f"(قُصَّت على {int(100*(y1-y0)//PH)}٪ من الصفحة)",
                f"- رموز الترضي بترتيبها: {('، '.join(hon)) if hon else 'لا شيء'}",
                "", "النصّ المستخرج من الخطّ العادي (ترويسة وسند وحكم وعنوان):", "",
                "```", readable(rest)[:1200], "```", ""]
