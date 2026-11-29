@@ -51,7 +51,10 @@ def load_quran() -> dict[int, dict[int, str]]:
     for key, v in q.items():
         if key.startswith("_"):
             continue
-        out[v["surah"]] = {a["ayah"]: a["text"] for a in v["ayat"]}
+        # قد تُنقل من السورة الواحدة مواضع متفرّقة (البقرة: الكرسي والخواتم)،
+        # فتُدمج ولا يُستبدل ما سبق
+        out.setdefault(v["surah"], {}).update(
+            {a["ayah"]: a["text"] for a in v["ayat"]})
     return out
 
 
@@ -74,13 +77,20 @@ def render_refs(refs: list[str], ayat, names, errs: list[str]) -> tuple[str, str
                 return "", ""
             got.append(ayat[s][a])
         parts.append("﴿" + " ".join(got) + "﴾")
-        labels.append(names[s] if lo == 1 and hi == len(ayat[s]) else f"{names[s]} {lo}")
+        if lo == 1 and hi == len(ayat[s]):
+            labels.append(names[s])
+        else:
+            span = ar_digits(lo) if lo == hi else f"{ar_digits(lo)}-{ar_digits(hi)}"
+            labels.append(f"{names[s]} {span}")
     return "\n".join(parts), "، ".join(labels)
 
 
+def ar_digits(n: int) -> str:
+    return str(n).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+
+
 def source_line(page: int) -> str:
-    digits = str(page).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
-    return f"قبس مختار من صحيح الأذكار، ص{digits}"
+    return f"قبس مختار من صحيح الأذكار، ص{ar_digits(page)}"
 
 
 def grade_line(e: dict) -> str:
