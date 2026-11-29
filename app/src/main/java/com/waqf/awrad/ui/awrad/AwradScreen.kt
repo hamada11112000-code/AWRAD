@@ -50,7 +50,7 @@ import com.waqf.awrad.ui.components.PatternBackground
 import com.waqf.awrad.ui.components.ProgressBar
 import com.waqf.awrad.ui.components.ProgressRing
 import com.waqf.awrad.ui.components.SectionTitle
-import com.waqf.awrad.ui.theme.Amiri
+import com.waqf.awrad.ui.theme.family
 import com.waqf.awrad.ui.theme.AwradTheme
 import com.waqf.awrad.ui.theme.Brand
 
@@ -94,8 +94,8 @@ fun AwradScreen(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(20.dp),
-            containerColor = Brand.Gold,
-            contentColor = Brand.Deep,
+            containerColor = c.gold,
+            contentColor = c.background,
             shape = RoundedCornerShape(18.dp),
             icon = { Icon(Icons.Rounded.Add, null) },
             text = { Text("ورد جديد", style = MaterialTheme.typography.titleMedium) },
@@ -119,6 +119,7 @@ fun AwradScreen(
 
 @Composable
 private fun Hero(daily: DailyState) {
+    val c = AwradTheme.colors
     PatternBackground(
         Modifier
             .fillMaxWidth()
@@ -129,14 +130,14 @@ private fun Hero(daily: DailyState) {
                 .statusBarsPadding()
                 .padding(20.dp)
         ) {
-            Text("أورادي اليومية", color = Brand.GoldLight, style = MaterialTheme.typography.displaySmall)
+            Text("أورادي اليومية", color = c.gold, style = MaterialTheme.typography.displaySmall)
             Text("وردٌ تلزم به نفسك كل يوم، يتجدد عدّه مع كل صباح", color = Color(0xFFC8DAD4), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressRing(daily.fraction, Modifier.size(84.dp), stroke = 7.dp) {
                     Text(
                         "${(daily.fraction * 100).toInt().ar()}٪",
-                        color = Color.White,
+                        color = c.ink,
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
@@ -153,9 +154,10 @@ private fun Hero(daily: DailyState) {
 
 @Composable
 private fun Stat(value: String, label: String) {
+    val c = AwradTheme.colors
     Column {
-        Text(value, color = Color.White, style = MaterialTheme.typography.titleLarge)
-        Text(label, color = Color(0xFFC8DAD4), style = MaterialTheme.typography.labelSmall)
+        Text(value, color = c.ink, style = MaterialTheme.typography.titleLarge)
+        Text(label, color = c.mute, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -177,7 +179,7 @@ private fun WirdRow(wird: Wird, count: Int, onClick: () -> Unit, onLongClick: ()
         Column(Modifier.weight(1f)) {
             Text(
                 wird.text,
-                fontFamily = Amiri,
+                fontFamily = AwradTheme.zikrFont.family(),
                 fontSize = 18.sp,
                 lineHeight = 28.sp,
                 color = c.ink,
@@ -234,7 +236,7 @@ private fun EmptyState(onAdd: () -> Unit) {
                 .background(c.accent)
                 .clickable(onClick = onAdd)
                 .padding(horizontal = 18.dp, vertical = 10.dp),
-            color = Color.White,
+            color = c.ink,
             style = MaterialTheme.typography.labelLarge,
         )
     }

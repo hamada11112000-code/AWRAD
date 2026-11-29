@@ -36,8 +36,9 @@ import androidx.compose.ui.unit.sp
 import com.waqf.awrad.data.ContentRepository
 import com.waqf.awrad.data.Library
 import com.waqf.awrad.data.ar
-import com.waqf.awrad.ui.theme.Amiri
+import com.waqf.awrad.ui.theme.family
 import com.waqf.awrad.ui.theme.AwradTheme
+import com.waqf.awrad.ui.theme.uiFamily
 
 @Composable
 fun SearchScreen(
@@ -106,11 +107,11 @@ fun SearchScreen(
                         .clickable { onOpen(hit.category.id, hit.index) }
                         .padding(14.dp)
                 ) {
-                    Text(hit.category.title, color = c.goldInk, style = MaterialTheme.typography.labelMedium)
+                    Text(hit.category.title, color = c.goldInk, fontFamily = uiFamily(hit.category.title), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         hit.item.displayText,
-                        fontFamily = Amiri,
+                        fontFamily = AwradTheme.zikrFont.family(),
                         fontSize = 17.sp,
                         lineHeight = 28.sp,
                         color = c.ink,

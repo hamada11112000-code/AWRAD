@@ -43,8 +43,9 @@ import com.waqf.awrad.data.ar
 import com.waqf.awrad.data.countLabel
 import com.waqf.awrad.ui.components.Ornament
 import com.waqf.awrad.ui.components.Pill
-import com.waqf.awrad.ui.theme.Amiri
 import com.waqf.awrad.ui.theme.AwradTheme
+import com.waqf.awrad.ui.theme.family
+import com.waqf.awrad.ui.theme.sizeFactor
 
 /**
  * One entry of the book: the zikr in large script, its virtue (الفضل) beneath,
@@ -92,11 +93,13 @@ fun ZikrCard(
             Spacer(Modifier.height(14.dp))
 
             val big = item.hasZikr || item.isAyah
-            val size = (if (big) 25f else 20f) * fontScale
+            // Each face draws differently at one point size, so the chosen face carries its own factor.
+            val face = AwradTheme.zikrFont
+            val size = (if (big) 25f else 20f) * fontScale * face.sizeFactor()
             Text(
                 item.displayText,
                 Modifier.fillMaxWidth(),
-                fontFamily = Amiri,
+                fontFamily = face.family(),
                 fontWeight = if (big) FontWeight.Bold else FontWeight.Normal,
                 fontSize = size.sp,
                 lineHeight = (size * 1.85f).sp,
@@ -129,9 +132,9 @@ fun ZikrCard(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         item.fadl,
-                        fontFamily = Amiri,
-                        fontSize = (17f * fontScale).sp,
-                        lineHeight = (17f * fontScale * 1.7f).sp,
+                        fontFamily = face.family(),
+                        fontSize = (17f * fontScale * face.sizeFactor()).sp,
+                        lineHeight = (17f * fontScale * face.sizeFactor() * 1.7f).sp,
                         color = c.inkSoft,
                     )
                 }
@@ -228,7 +231,7 @@ private fun DetailBlock(label: String, body: String, fontScale: Float) {
         Spacer(Modifier.height(2.dp))
         Text(
             body,
-            fontFamily = Amiri,
+            fontFamily = AwradTheme.zikrFont.family(),
             fontSize = (15.5f * fontScale).sp,
             lineHeight = (15.5f * fontScale * 1.75f).sp,
             color = c.inkSoft,

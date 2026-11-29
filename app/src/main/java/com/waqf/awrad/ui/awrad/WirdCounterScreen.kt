@@ -47,7 +47,8 @@ import com.waqf.awrad.data.Wird
 import com.waqf.awrad.data.ar
 import com.waqf.awrad.ui.components.PatternBackground
 import com.waqf.awrad.ui.components.ProgressRing
-import com.waqf.awrad.ui.theme.Amiri
+import com.waqf.awrad.ui.theme.AwradTheme
+import com.waqf.awrad.ui.theme.family
 import com.waqf.awrad.ui.theme.Brand
 
 /** Full-screen tasbeeh counter for one wird: tap anywhere to count. */
@@ -61,6 +62,7 @@ fun WirdCounterScreen(
     onReset: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val c = AwradTheme.colors
     val view = LocalView.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -92,13 +94,13 @@ fun WirdCounterScreen(
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع", tint = Brand.GoldLight) }
+                IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع", tint = c.gold) }
                 Spacer(Modifier.weight(1f))
                 IconButton(onUndo, enabled = count > 0) {
-                    Icon(Icons.AutoMirrored.Rounded.Undo, "تراجع", tint = Brand.GoldLight.copy(alpha = if (count > 0) 1f else 0.3f))
+                    Icon(Icons.AutoMirrored.Rounded.Undo, "تراجع", tint = c.gold.copy(alpha = if (count > 0) 1f else 0.3f))
                 }
                 IconButton(onReset, enabled = count > 0) {
-                    Icon(Icons.Rounded.Refresh, "إعادة", tint = Brand.GoldLight.copy(alpha = if (count > 0) 1f else 0.3f))
+                    Icon(Icons.Rounded.Refresh, "إعادة", tint = c.gold.copy(alpha = if (count > 0) 1f else 0.3f))
                 }
             }
 
@@ -112,11 +114,11 @@ fun WirdCounterScreen(
             ) {
                 Text(
                     wird.text,
-                    fontFamily = Amiri,
+                    fontFamily = AwradTheme.zikrFont.family(),
                     fontWeight = FontWeight.Bold,
                     fontSize = 28.sp,
                     lineHeight = 50.sp,
-                    color = Color.White,
+                    color = c.ink,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(36.dp))
@@ -126,25 +128,25 @@ fun WirdCounterScreen(
                         .size(230.dp)
                         .scale(scale),
                     stroke = 9.dp,
-                    color = Brand.Gold,
+                    color = c.gold,
                 ) {
                     Box(
                         Modifier
                             .size(186.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.06f)),
+                            .background(c.card.copy(alpha = 0.5f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 if (done) "✓" else count.ar(),
-                                color = if (done) Brand.Gold else Color.White,
+                                color = if (done) c.gold else c.ink,
                                 fontSize = 60.sp,
                                 fontWeight = FontWeight.ExtraBold,
                             )
                             Text(
                                 if (done) "تم الورد بحمد الله" else "من ${wird.target.ar()}",
-                                color = Brand.GoldLight,
+                                color = c.gold,
                                 style = MaterialTheme.typography.titleSmall,
                             )
                         }

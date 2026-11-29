@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -54,7 +55,12 @@ private val tabs = listOf(
 )
 
 @Composable
-fun AwradApp(vm: AppViewModel = viewModel()) {
+fun AwradApp(
+    vm: AppViewModel = viewModel(),
+    /** "morning" or "evening" when a reminder was tapped; the reader opens straight on it. */
+    openSession: String? = null,
+    onSessionOpened: () -> Unit = {},
+) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val library by vm.library.collectAsStateWithLifecycle()
     val favorites by vm.favorites.collectAsStateWithLifecycle()
@@ -67,9 +73,39 @@ fun AwradApp(vm: AppViewModel = viewModel()) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
 
+    // A reminder was tapped: open its session once the content is loaded, then forget it.
+    LaunchedEffect(openSession, library) {
+        val id = openSession ?: return@LaunchedEffect
+        if (library == null) return@LaunchedEffect
+        if (vm.category(id) != null) nav.navigate("reader/$id/0")
+        onSessionOpened()
+    }
+
+    // An alarm does not survive an app update or a settings restore, so re-arm both on start.
+    LaunchedEffect(settings.morning, settings.evening) {
+        com.waqf.awrad.notify.Reminders.rescheduleAll(context, settings.morning, settings.evening)
+    }
+
+    // When the phone has animations turned off, the reader's ripples and pulses go with them,
+    // whatever the app's own setting says.
+    val systemWantsStillness = remember(context) {
+        runCatching {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        }.getOrDefault(false)
+    }
+
     // The whole app is Arabic: always lay out right-to-left, whatever the phone language.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        AwradTheme(settings.theme) {
+        AwradTheme(
+            mode = settings.theme,
+            palette = settings.palette,
+            zikrFont = settings.zikrFont,
+            motion = settings.motion && !systemWantsStillness,
+        ) {
             Scaffold(
                 containerColor = AwradTheme.colors.background,
                 bottomBar = {
@@ -120,9 +156,14 @@ fun AwradApp(vm: AppViewModel = viewModel()) {
                                 library = library,
                                 versionName = versionName,
                                 onTheme = { vm.setTheme(it) },
+                                onPalette = { vm.setPalette(it) },
+                                onZikrFont = { vm.setZikrFont(it) },
                                 onFontScale = { vm.setFontScale(it) },
                                 onHaptics = { vm.setHaptics(it) },
                                 onAutoAdvance = { vm.setAutoAdvance(it) },
+                                onMotion = { vm.setMotion(it) },
+                                onTapAnywhere = { vm.setTapAnywhere(it) },
+                                onReminder = { morning, r -> vm.setReminder(morning, r) },
                             )
                         }
                         composable(

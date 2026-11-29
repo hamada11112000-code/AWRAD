@@ -1,14 +1,14 @@
 package com.waqf.awrad.ui.reader
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,22 +31,27 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
@@ -60,10 +64,20 @@ import com.waqf.awrad.data.Category
 import com.waqf.awrad.data.Settings
 import com.waqf.awrad.data.ar
 import com.waqf.awrad.ui.components.PatternBackground
-import com.waqf.awrad.ui.components.ProgressRing
-import com.waqf.awrad.ui.theme.Brand
+import com.waqf.awrad.ui.theme.AwradTheme
+import com.waqf.awrad.ui.theme.uiFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/**
+ * The reader.
+ *
+ * Counting is not a small button any more: a tap anywhere on the page counts one, and the ripple
+ * starts **at the finger**, so the page answers where it was touched. When the count completes the
+ * zikr breathes out upward and the next one breathes in, after a pause long enough to be noticed
+ * (see [ADVANCE_MS]) and short enough not to feel like waiting.
+ */
+private const val ADVANCE_MS = 420L
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -76,21 +90,87 @@ fun ReaderScreen(
     onBack: () -> Unit,
 ) {
     val items = category.items
-    val pager = rememberPagerState(initialPage = startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))) { items.size }
+    val pager = rememberPagerState(
+        initialPage = startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+    ) { items.size }
     val counts = remember(category.id) { mutableStateMapOf<Int, Int>() }
     val expanded = remember(category.id) { mutableStateMapOf<Int, Boolean>() }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val clipboard = LocalClipboardManager.current
+    val c = AwradTheme.colors
+    val motion = AwradTheme.motion
+
+    // The ripple: one at a time is enough, and a second tap restarts it from the new finger.
+    val ripple = remember { Animatable(1f) }
+    var rippleAt by remember { mutableStateOf(Offset.Zero) }
+    // A single pulse of the ring, and the flash that marks a completed count.
+    val pulse = remember { Animatable(0f) }
+    var completedAt by remember { mutableStateOf(-1) }
+
+    fun buzz(long: Boolean) {
+        if (!settings.haptics) return
+        view.performHapticFeedback(
+            if (long) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP
+        )
+    }
+
+    /** One count on [page], wherever the finger landed. Returns silently when already complete. */
+    fun count(page: Int, at: Offset) {
+        val item = items.getOrNull(page) ?: return
+        val target = item.count.coerceAtLeast(1)
+        val done = counts[page] ?: 0
+        if (done >= target) return
+        val now = done + 1
+        counts[page] = now
+        buzz(now >= target)
+        if (motion) {
+            rippleAt = at
+            scope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(620)) }
+            scope.launch { pulse.snapTo(0f); pulse.animateTo(1f, tween(340)) }
+        }
+        if (now >= target) {
+            completedAt = page
+            if (settings.autoAdvance && page < items.lastIndex) {
+                scope.launch {
+                    delay(ADVANCE_MS)
+                    pager.animateScrollToPage(page + 1)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(pager.currentPage) { if (completedAt != pager.currentPage) completedAt = -1 }
 
     PatternBackground(Modifier.fillMaxSize()) {
+        // The ripple sits under the text and over the ground, so it never dims what is read.
+        if (motion && ripple.value < 1f) {
+            val p = ripple.value
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(
+                    color = c.aura.copy(alpha = c.aura.alpha * (1f - p)),
+                    radius = size.maxDimension * 1.05f * p,
+                    center = rippleAt,
+                )
+            }
+        }
+
         Column(
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                // The whole page counts. The pager still gets the drag, because a tap gesture
+                // does not consume one, and the zikr text keeps its own vertical scroll.
+                .then(
+                    if (settings.tapAnywhere) Modifier.pointerInput(items.size, settings.haptics) {
+                        detectTapGestures(
+                            onTap = { count(pager.currentPage, it) },
+                            onLongPress = { counts[pager.currentPage] = 0; buzz(true) },
+                        )
+                    } else Modifier
+                )
         ) {
-            // Header
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -98,13 +178,14 @@ fun ReaderScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 HeaderButton(onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع", tint = Brand.GoldLight)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع", tint = c.gold)
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         category.title,
                         style = MaterialTheme.typography.headlineSmall,
-                        color = Brand.GoldLight,
+                        fontFamily = uiFamily(category.title),
+                        color = c.gold,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -113,7 +194,7 @@ fun ReaderScreen(
                         Text(
                             "${(pager.currentPage + 1).ar()} من ${items.size.ar()}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFB9CCC6),
+                            color = c.mute,
                         )
                     }
                 }
@@ -123,14 +204,14 @@ fun ReaderScreen(
                     Icon(
                         if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         "المفضلة",
-                        tint = if (fav) Brand.Gold else Brand.GoldLight,
+                        tint = if (fav) c.gold else c.mute,
                     )
                 }
             }
 
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("لا توجد عناصر هنا بعد", color = Brand.GoldLight, style = MaterialTheme.typography.titleMedium)
+                    Text("لا توجد عناصر هنا بعد", color = c.mute, style = MaterialTheme.typography.titleMedium)
                 }
                 return@Column
             }
@@ -142,75 +223,66 @@ fun ReaderScreen(
                 modifier = Modifier.weight(1f),
                 beyondViewportPageCount = 1,
             ) { page ->
-                val item = items[page]
+                // The exhale: the finished zikr lifts and fades while the next page slides in.
+                val finished = motion && completedAt == page
+                val lift by animateFloatAsState(if (finished) 1f else 0f, tween(ADVANCE_MS.toInt()), label = "lift")
                 Column(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
-                    ZikrCard(
-                        item = item,
-                        fontScale = settings.fontScale,
-                        expanded = expanded[page] == true,
-                        onToggleDetails = { expanded[page] = expanded[page] != true },
-                    )
+                    Box(Modifier.scale(1f - 0.015f * lift)) {
+                        ZikrCard(
+                            item = items[page],
+                            fontScale = settings.fontScale,
+                            expanded = expanded[page] == true,
+                            onToggleDetails = { expanded[page] = expanded[page] != true },
+                        )
+                    }
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .padding(top = 6.dp),
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        IconButton({ clipboard.setText(AnnotatedString(item.displayText)) }) {
-                            Icon(Icons.Rounded.ContentCopy, "نسخ", tint = Brand.GoldLight.copy(alpha = 0.8f))
+                        IconButton({ clipboard.setText(AnnotatedString(items[page].displayText)) }) {
+                            Icon(Icons.Rounded.ContentCopy, "نسخ", tint = c.mute)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
                 }
             }
 
-            // Counter / next
             val page = pager.currentPage
             val item = items[page]
-            val target = item.count
-            val done = counts[page] ?: 0
+            val target = item.count.coerceAtLeast(1)
+            val done = (counts[page] ?: 0).coerceAtMost(target)
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 16.dp),
+                    .padding(top = 4.dp, bottom = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (target > 0) {
-                    CounterButton(
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CounterRing(
                         done = done,
                         target = target,
-                        onTap = {
-                            if (done < target) {
-                                val n = done + 1
-                                counts[page] = n
-                                if (settings.haptics) {
-                                    view.performHapticFeedback(
-                                        if (n == target) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP
-                                    )
-                                }
-                                if (n == target && settings.autoAdvance && page < items.lastIndex) {
-                                    scope.launch {
-                                        delay(380)
-                                        pager.animateScrollToPage(page + 1)
-                                    }
-                                }
-                            } else if (page < items.lastIndex) {
-                                scope.launch { pager.animateScrollToPage(page + 1) }
-                            }
-                        },
+                        showTarget = item.count > 0,
+                        pulse = if (motion) pulse.value else 1f,
+                        onTap = { at -> count(page, at) },
                         onReset = { counts[page] = 0 },
                     )
-                } else {
-                    NextButton(
-                        label = if (page < items.lastIndex) "التالي" else "تم بحمد الله",
-                        onClick = {
-                            if (page < items.lastIndex) scope.launch { pager.animateScrollToPage(page + 1) } else onBack()
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        when {
+                            done >= target && page < items.lastIndex -> "تَمَّ — والتالي يأتي"
+                            done >= target -> "تَمَّ بحمد اللّه"
+                            settings.tapAnywhere -> "اضغط في أيّ موضع · واسحب للتنقّل"
+                            else -> "اضغط الحلقة · واسحب للتنقّل"
                         },
+                        color = if (done >= target) c.gold else c.mute,
+                        style = MaterialTheme.typography.labelSmall,
                     )
                 }
             }
@@ -220,11 +292,12 @@ fun ReaderScreen(
 
 @Composable
 private fun HeaderButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    val c = AwradTheme.colors
     Box(
         Modifier
             .size(44.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.08f))
+            .background(c.card.copy(alpha = 0.6f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
@@ -232,6 +305,7 @@ private fun HeaderButton(onClick: () -> Unit, content: @Composable () -> Unit) {
 
 @Composable
 private fun PageIndicator(total: Int, current: Int) {
+    val c = AwradTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
@@ -243,100 +317,110 @@ private fun PageIndicator(total: Int, current: Int) {
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(if (i <= current) Brand.Gold else Color.White.copy(alpha = 0.15f))
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(
+                            when {
+                                i == current -> c.gold
+                                i < current -> c.accent
+                                else -> c.track
+                            }
+                        )
                 )
             }
         } else {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.White.copy(alpha = 0.15f))
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(c.track)
             ) {
                 Box(
                     Modifier
                         .fillMaxWidth((current + 1f) / total)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Brand.Gold)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(c.gold)
                 )
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * The counter. It still takes a tap of its own — some readers aim for it — and it reports where
+ * it was touched so the ripple starts there like any other tap. [pulse] runs 0→1 once per count:
+ * the ring swells a little and a halo widens and fades around it.
+ */
 @Composable
-private fun CounterButton(done: Int, target: Int, onTap: () -> Unit, onReset: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.93f else 1f, spring(dampingRatio = 0.5f), label = "press")
+private fun CounterRing(
+    done: Int,
+    target: Int,
+    showTarget: Boolean,
+    pulse: Float,
+    onTap: (Offset) -> Unit,
+    onReset: () -> Unit,
+) {
+    val c = AwradTheme.colors
     val complete = done >= target
-    Box(contentAlignment = Alignment.Center) {
-        ProgressRing(
-            fraction = done.toFloat() / target,
-            modifier = Modifier.size(150.dp),
-            stroke = 6.dp,
-            color = Brand.Gold,
-        ) {
-            Box(
-                Modifier
-                    .size(118.dp)
-                    .scale(scale)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            if (complete) listOf(Brand.Gold, Color(0xFF9C7A3A))
-                            else listOf(Brand.TealBright, Color(0xFF0E4A41))
-                        )
-                    )
-                    .combinedClickable(
-                        interactionSource = source,
-                        indication = null,
-                        onClick = onTap,
-                        onLongClick = onReset,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        if (complete) "✓" else done.ar(),
-                        color = if (complete) Brand.Deep else Color.White,
-                        fontSize = 38.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                    Text(
-                        if (complete) "اكتمل" else "من ${target.ar()}",
-                        color = if (complete) Brand.Deep else Brand.GoldLight,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-        }
-        if (done > 0) {
-            Box(Modifier.align(Alignment.BottomEnd).padding(end = 0.dp)) {
-                IconButton(onReset) {
-                    Icon(Icons.Rounded.Refresh, "إعادة العد", tint = Brand.GoldLight.copy(alpha = 0.7f))
-                }
-            }
-        }
-    }
-}
+    val fraction by animateFloatAsState(done.toFloat() / target, tween(340), label = "arc")
+    // 0→1: swell to 1.08 at a third of the way, then settle.
+    val swell = if (pulse >= 1f) 1f else 1f + 0.08f * kotlin.math.sin(pulse * Math.PI).toFloat()
+    val halo = if (pulse >= 1f) 0f else (1f - pulse)
 
-@Composable
-private fun NextButton(label: String, onClick: () -> Unit) {
     Box(
         Modifier
-            .height(54.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brand.Gold)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 36.dp),
+            .size(132.dp)
+            .pointerInput(target) {
+                detectTapGestures(
+                    onTap = { onTap(it) },
+                    onLongPress = { onReset() },
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = Brand.Deep, style = MaterialTheme.typography.titleMedium)
+        Canvas(Modifier.fillMaxSize().scale(swell)) {
+            val stroke = 5.dp.toPx()
+            val r = (size.minDimension - stroke) / 2f
+            val centre = Offset(size.width / 2f, size.height / 2f)
+            if (halo > 0f) {
+                drawCircle(
+                    color = c.gold.copy(alpha = 0.45f * halo),
+                    radius = r + stroke + (14.dp.toPx() * (1f - halo)),
+                    center = centre,
+                    style = Stroke(1.5.dp.toPx()),
+                )
+            }
+            drawCircle(c.track, r, centre, style = Stroke(stroke))
+            if (fraction > 0f) {
+                drawArc(
+                    brush = Brush.sweepGradient(listOf(c.accent, c.gold, c.accent)),
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction.coerceIn(0f, 1f),
+                    useCenter = false,
+                    topLeft = Offset(stroke / 2f, stroke / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+                    style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                if (complete) "✓" else (target - done).ar(),
+                color = if (complete) c.gold else c.ink,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                when {
+                    complete -> "اكتمل"
+                    showTarget -> "من ${target.ar()}"
+                    else -> "مرّة"
+                },
+                color = c.mute,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
     }
 }

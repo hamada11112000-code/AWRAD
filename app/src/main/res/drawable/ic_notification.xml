@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The eight-pointed star of the app's lattice, flat white: a notification icon is a mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12.00,1.60 L13.76,7.75 L19.35,4.65 L16.25,10.24 L22.40,12.00 L16.25,13.76 L19.35,19.35 L13.76,16.25 L12.00,22.40 L10.24,16.25 L4.65,19.35 L7.75,13.76 L1.60,12.00 L7.75,10.24 L4.65,4.65 L10.24,7.75 Z" />
+</vector>

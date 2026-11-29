@@ -8,9 +8,13 @@ import com.waqf.awrad.data.ContentRepository
 import com.waqf.awrad.data.DailyState
 import com.waqf.awrad.data.Item
 import com.waqf.awrad.data.Library
+import com.waqf.awrad.data.Palette
+import com.waqf.awrad.data.Reminder
 import com.waqf.awrad.data.Settings
 import com.waqf.awrad.data.ThemeMode
 import com.waqf.awrad.data.UserStore
+import com.waqf.awrad.data.ZikrFont
+import com.waqf.awrad.notify.Reminders
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +69,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setFontScale(v: Float) = viewModelScope.launch { store.setFontScale(v) }
     fun setHaptics(v: Boolean) = viewModelScope.launch { store.setHaptics(v) }
     fun setAutoAdvance(v: Boolean) = viewModelScope.launch { store.setAutoAdvance(v) }
+    fun setPalette(v: Palette) = viewModelScope.launch { store.setPalette(v) }
+    fun setZikrFont(v: ZikrFont) = viewModelScope.launch { store.setZikrFont(v) }
+    fun setMotion(v: Boolean) = viewModelScope.launch { store.setMotion(v) }
+    fun setTapAnywhere(v: Boolean) = viewModelScope.launch { store.setTapAnywhere(v) }
+
+    /** Saves a reminder and re-arms its alarm, so the two never drift apart. */
+    fun setReminder(morning: Boolean, r: Reminder) = viewModelScope.launch {
+        store.setReminder(morning, r)
+        Reminders.schedule(getApplication(), morning, r)
+    }
 
     fun saveWird(text: String, target: Int, itemId: String?, id: String? = null) =
         viewModelScope.launch { store.saveWird(text.trim(), target, itemId, id) }

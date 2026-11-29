@@ -55,8 +55,9 @@ import com.waqf.awrad.data.Wird
 import com.waqf.awrad.data.WirdPresets
 import com.waqf.awrad.data.ar
 import com.waqf.awrad.data.normalizeArabic
-import com.waqf.awrad.ui.theme.Amiri
+import com.waqf.awrad.ui.theme.family
 import com.waqf.awrad.ui.theme.AwradTheme
+import com.waqf.awrad.ui.theme.uiFamily
 import com.waqf.awrad.ui.theme.Brand
 
 /** Bottom sheet to create or edit a wird: pick a phrase (common, from the book, or your own) and a count. */
@@ -105,7 +106,7 @@ fun WirdEditorSheet(
                     IconButton({ onMove(1) }) { Icon(Icons.Rounded.ArrowDownward, "تأخير", tint = c.mute) }
                 }
                 if (onDelete != null) {
-                    IconButton(onDelete) { Icon(Icons.Rounded.Delete, "حذف", tint = Brand.Gold) }
+                    IconButton(onDelete) { Icon(Icons.Rounded.Delete, "حذف", tint = c.gold) }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -119,7 +120,7 @@ fun WirdEditorSheet(
                     .background(c.card)
                     .border(1.dp, c.cardBorder, RoundedCornerShape(18.dp))
                     .padding(16.dp),
-                fontFamily = Amiri,
+                fontFamily = AwradTheme.zikrFont.family(),
                 fontSize = 20.sp,
                 lineHeight = 34.sp,
                 color = if (text.isBlank()) c.mute else c.ink,
@@ -196,8 +197,8 @@ fun WirdEditorSheet(
                                     }
                                     .padding(12.dp)
                             ) {
-                                Text(cat.title, color = c.goldInk, style = MaterialTheme.typography.labelSmall)
-                                Text(item.zikr, fontFamily = Amiri, fontSize = 16.sp, color = c.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Text(cat.title, color = c.goldInk, fontFamily = uiFamily(cat.title), style = MaterialTheme.typography.labelSmall)
+                                Text(item.zikr, fontFamily = AwradTheme.zikrFont.family(), fontSize = 16.sp, color = c.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -220,10 +221,10 @@ fun WirdEditorSheet(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (valid) Brand.Gold else c.track)
+                    .background(if (valid) c.gold else c.track)
                     .clickable(enabled = valid) { onSave(text, target, itemId) }
                     .padding(vertical = 14.dp),
-                color = Brand.Deep,
+                color = c.background,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
@@ -241,8 +242,8 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
             .background(if (selected) c.accent else c.surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
-        color = if (selected) androidx.compose.ui.graphics.Color.White else c.ink,
-        fontFamily = Amiri,
+        color = if (selected) c.background else c.ink,
+        fontFamily = AwradTheme.zikrFont.family(),
         fontSize = 16.sp,
     )
 }

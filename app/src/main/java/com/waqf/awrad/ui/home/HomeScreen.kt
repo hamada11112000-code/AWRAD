@@ -53,6 +53,7 @@ import com.waqf.awrad.ui.components.PatternBackground
 import com.waqf.awrad.ui.components.ProgressRing
 import com.waqf.awrad.ui.components.SectionTitle
 import com.waqf.awrad.ui.theme.AwradTheme
+import com.waqf.awrad.ui.theme.uiFamily
 import com.waqf.awrad.ui.theme.Brand
 import java.time.LocalTime
 import java.util.Date
@@ -163,6 +164,7 @@ private fun Header(
     onOpenCategory: (String) -> Unit,
     onOpenAwrad: () -> Unit,
 ) {
+    val c = AwradTheme.colors
     val hour = LocalTime.now().hour
     val isMorning = hour in 3..11
     val hijri = remember {
@@ -187,7 +189,7 @@ private fun Header(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(hijri, color = Color(0xFFB9CCC6), style = MaterialTheme.typography.bodySmall)
-                    Text("أوراد", color = Brand.GoldLight, style = MaterialTheme.typography.displaySmall)
+                    Text("أوراد", color = c.gold, style = MaterialTheme.typography.displaySmall)
                     Text("أذكار اليوم والليلة من قبس مختار", color = Color(0xFFC8DAD4), style = MaterialTheme.typography.bodySmall)
                 }
                 Emblem(size = 52.dp)
@@ -199,7 +201,7 @@ private fun Header(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
+                    .background(c.card.copy(alpha = 0.55f))
                     .clickable(enabled = session != null) { session?.let { onOpenCategory(it.id) } }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -208,16 +210,16 @@ private fun Header(
                     Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Brand.Gold.copy(alpha = 0.18f)),
+                        .background(c.gold.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (isMorning) "☀" else "☾", color = Brand.GoldLight, style = MaterialTheme.typography.headlineSmall)
+                    Text(if (isMorning) "☀" else "☾", color = c.gold, style = MaterialTheme.typography.headlineSmall)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         if (isMorning) "أذكار الصباح" else "أذكار المساء",
-                        color = Color.White,
+                        color = c.ink,
                         style = MaterialTheme.typography.headlineSmall,
                     )
                     Text(
@@ -226,7 +228,7 @@ private fun Header(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Brand.GoldLight)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.gold)
             }
 
             Spacer(Modifier.height(10.dp))
@@ -236,7 +238,7 @@ private fun Header(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
+                    .background(c.card.copy(alpha = 0.55f))
                     .clickable(onClick = onOpenAwrad)
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -244,13 +246,13 @@ private fun Header(
                 ProgressRing(daily.fraction, Modifier.size(48.dp), stroke = 5.dp) {
                     Text(
                         "${(daily.fraction * 100).toInt().ar()}٪",
-                        color = Color.White,
+                        color = c.ink,
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("أورادي اليومية", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    Text("أورادي اليومية", color = c.ink, style = MaterialTheme.typography.titleMedium)
                     Text(
                         if (daily.awrad.isEmpty()) "أنشئ وردك اليومي وحدد عدده"
                         else "${daily.completed.ar()} من ${daily.awrad.size.ar()} مكتملة" +
@@ -259,7 +261,7 @@ private fun Header(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Brand.GoldLight)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.gold)
             }
         }
     }
@@ -316,7 +318,14 @@ private fun CategoryRow(index: Int, cat: Category, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(cat.title, color = c.ink, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                cat.title,
+                color = c.ink,
+                fontFamily = uiFamily(cat.title),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text("${cat.items.size.ar()} · ص${cat.page.ar()}", color = c.mute, style = MaterialTheme.typography.labelSmall)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.mute)

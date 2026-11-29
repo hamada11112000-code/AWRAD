@@ -45,14 +45,16 @@ import com.waqf.awrad.ui.theme.Brand
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Deep green backdrop with a faint eight-pointed-star lattice, used behind headers and the reader. */
+/** The palette's ground with a faint eight-pointed-star lattice, behind headers and the reader. */
 @Composable
 fun PatternBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
+    val c = AwradTheme.colors
     Box(
-        modifier
-            .background(Brush.verticalGradient(listOf(Brand.Green, Brand.Deep)))
+        modifier.background(Brush.verticalGradient(listOf(c.surface, c.background)))
     ) {
-        Canvas(Modifier.fillMaxSize()) { drawStarLattice(Brand.GoldLight.copy(alpha = 0.07f), 64.dp.toPx()) }
+        Canvas(Modifier.fillMaxSize()) {
+            drawStarLattice(c.gold.copy(alpha = if (c.isDark) 0.07f else 0.05f), 64.dp.toPx())
+        }
         content()
     }
 }

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -23,9 +24,17 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    val palette: Palette = Palette.AUTO,
+    val zikrFont: ZikrFont = ZikrFont.SANS,
     val fontScale: Float = 1f,
     val haptics: Boolean = true,
     val autoAdvance: Boolean = true,
+    /** Ripples, pulses and the exhale between adhkar. Off also when the system asks for less motion. */
+    val motion: Boolean = true,
+    /** Counting by a tap anywhere on the reader, not only on the ring. */
+    val tapAnywhere: Boolean = true,
+    val morning: Reminder = Reminder(minuteOfDay = 5 * 60 + 30),
+    val evening: Reminder = Reminder(minuteOfDay = 17 * 60 + 45),
 )
 
 /** Today's progress on the user's awrad, plus the history used for the streak. */
@@ -61,6 +70,18 @@ class UserStore(private val context: Context) {
 
     private object Keys {
         val theme = stringPreferencesKey("theme")
+        val palette = stringPreferencesKey("palette")
+        val zikrFont = stringPreferencesKey("zikr_font")
+        val motion = booleanPreferencesKey("motion")
+        val tapAnywhere = booleanPreferencesKey("tap_anywhere")
+        val mOn = booleanPreferencesKey("morning_on")
+        val mAt = intPreferencesKey("morning_at")
+        val mSound = booleanPreferencesKey("morning_sound")
+        val mUri = stringPreferencesKey("morning_uri")
+        val eOn = booleanPreferencesKey("evening_on")
+        val eAt = intPreferencesKey("evening_at")
+        val eSound = booleanPreferencesKey("evening_sound")
+        val eUri = stringPreferencesKey("evening_uri")
         val fontScale = floatPreferencesKey("font_scale")
         val haptics = booleanPreferencesKey("haptics")
         val autoAdvance = booleanPreferencesKey("auto_advance")
@@ -76,9 +97,25 @@ class UserStore(private val context: Context) {
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
             theme = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            palette = p[Keys.palette]?.let { runCatching { Palette.valueOf(it) }.getOrNull() } ?: Palette.AUTO,
+            zikrFont = p[Keys.zikrFont]?.let { runCatching { ZikrFont.valueOf(it) }.getOrNull() } ?: ZikrFont.SANS,
             fontScale = p[Keys.fontScale] ?: 1f,
             haptics = p[Keys.haptics] ?: true,
             autoAdvance = p[Keys.autoAdvance] ?: true,
+            motion = p[Keys.motion] ?: true,
+            tapAnywhere = p[Keys.tapAnywhere] ?: true,
+            morning = Reminder(
+                enabled = p[Keys.mOn] ?: false,
+                minuteOfDay = p[Keys.mAt] ?: (5 * 60 + 30),
+                sound = p[Keys.mSound] ?: true,
+                soundUri = p[Keys.mUri],
+            ),
+            evening = Reminder(
+                enabled = p[Keys.eOn] ?: false,
+                minuteOfDay = p[Keys.eAt] ?: (17 * 60 + 45),
+                sound = p[Keys.eSound] ?: true,
+                soundUri = p[Keys.eUri],
+            ),
         )
     }
 
@@ -102,6 +139,19 @@ class UserStore(private val context: Context) {
     suspend fun setFontScale(v: Float) = context.dataStore.edit { it[Keys.fontScale] = v }
     suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[Keys.haptics] = v }
     suspend fun setAutoAdvance(v: Boolean) = context.dataStore.edit { it[Keys.autoAdvance] = v }
+    suspend fun setPalette(v: Palette) = context.dataStore.edit { it[Keys.palette] = v.name }
+    suspend fun setZikrFont(v: ZikrFont) = context.dataStore.edit { it[Keys.zikrFont] = v.name }
+    suspend fun setMotion(v: Boolean) = context.dataStore.edit { it[Keys.motion] = v }
+    suspend fun setTapAnywhere(v: Boolean) = context.dataStore.edit { it[Keys.tapAnywhere] = v }
+
+    /** [morning] picks which of the two reminders is written; the keys differ, the shape does not. */
+    suspend fun setReminder(morning: Boolean, r: Reminder) = context.dataStore.edit { p ->
+        p[if (morning) Keys.mOn else Keys.eOn] = r.enabled
+        p[if (morning) Keys.mAt else Keys.eAt] = r.minuteOfDay
+        p[if (morning) Keys.mSound else Keys.eSound] = r.sound
+        val uriKey = if (morning) Keys.mUri else Keys.eUri
+        if (r.soundUri == null) p.remove(uriKey) else p[uriKey] = r.soundUri
+    }
 
     suspend fun toggleFavorite(itemId: String) = context.dataStore.edit { p ->
         val cur = p[Keys.favorites] ?: emptySet()
