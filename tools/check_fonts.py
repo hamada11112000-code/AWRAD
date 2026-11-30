@@ -82,10 +82,28 @@ def check(names: list[str], needed: set[int], label: str) -> list[str]:
     return problems
 
 
+ALLOWED_RES_SUFFIXES = {".xml", ".ttf", ".ttc", ".otf"}
+
+
+def check_res_dir() -> list[str]:
+    """مجلّد res لا يقبل إلا موارد. وملفٌّ غيرها يُفشل البناء في mergeDebugResources،
+    ولا يظهر ذلك إلا على جهازٍ فيه Android SDK — فيُمسك هنا."""
+    strays = [
+        p for p in FONTS.iterdir()
+        if p.is_file() and p.suffix.lower() not in ALLOWED_RES_SUFFIXES
+    ]
+    return [
+        f"ملفٌّ غيرُ موردٍ في res/font يُفشل البناء: {p.name}"
+        f" (انقله إلى docs/ — لا يقبل res إلا {'، '.join(sorted(ALLOWED_RES_SUFFIXES))})"
+        for p in strays
+    ]
+
+
 def main() -> int:
     zikr = content_codepoints()
     print(f"محارف المحتوى: {len(zikr)}")
-    problems = check(ZIKR_FONTS, zikr, "خطّ ذكر")
+    problems = check_res_dir()
+    problems += check(ZIKR_FONTS, zikr, "خطّ ذكر")
     ui = ui_codepoints()
     problems += check(UI_FONTS, ui - ROUTED, "خطّ واجهة")
     needed_routed = ui & ROUTED
