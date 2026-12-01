@@ -176,7 +176,15 @@ def main() -> None:
             it = make_item(e, f"{stem}-{i}", ayat, names, errs)
             if it:
                 items.append(it)
+            # مدخلٌ في باب «أذكار الصباح والمساء» لم يُنصَّ على وقته: عنوانُ بابه
+            # نفسُه نصُّ الكتاب في وقته، فلا يسقط من الجلستين. وكان يسقط قبلًا.
             t = e.get("time")
+            if t in (None, "", "unspecified") and b["bab"] == "أذكار الصباح والمساء":
+                errs.append(
+                    f"المدخل {e['n']} في «{b['bab']}» بلا وقتٍ منصوص: "
+                    "عالِجه في ملفّ المراجعة بـtime=both أو morning أو evening، "
+                    "ولا يُترك unspecified فيسقط من الجلستين"
+                )
             if t in ("morning", "both"):
                 m = make_item(e, f"m-{e['n']}", ayat, names, errs, in_session=True)
                 if m:
