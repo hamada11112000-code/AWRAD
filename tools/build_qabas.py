@@ -41,6 +41,23 @@ FEATURED = {
 }
 
 
+# محارفُ لا تُعرض: الدائرة المنقَّطة التي تُستعمل لإظهار حركةٍ وحدها (طُبعت في
+# ص١٧٣ أثرًا من الخطّ)، وعلامات الاتجاه، ومسافاتٌ خفيّة. تُمسك هنا لا على الهاتف.
+FORBIDDEN = {
+    "\u25cc": "دائرة منقَّطة (U+25CC)",
+    "\u200e": "علامة اتجاه (U+200E)",
+    "\u200f": "علامة اتجاه (U+200F)",
+    "\u00a0": "مسافة غير فاصلة (U+00A0)",
+    "\ufffd": "محرف بديل (U+FFFD)",
+}
+
+
+def check_forbidden(text: str, where: str, errs: list[str]) -> None:
+    for ch, name in FORBIDDEN.items():
+        if ch in text:
+            errs.append(f"{where}: {name} في نصٍّ معروض — لا يُعرض، فأزِله من ملفّ المراجعة")
+
+
 def strip_harakat(s: str) -> str:
     return re.sub(f"[{HARAKAT}ـ]", "", s)
 
@@ -101,6 +118,8 @@ def grade_line(e: dict) -> str:
 def make_item(e: dict, iid: str, ayat, names, errs,
               evening: bool = False, in_session: bool = False) -> dict | None:
     voc, plain = e["zikrVocalized"], e["zikr"]
+    for field in ("zikr", "zikrVocalized", "fadl", "heading", "grade"):
+        check_forbidden(e.get(field) or "", f"المدخل {e['n']} ({field})", errs)
     if strip_harakat(voc) != plain:
         errs.append(f"المدخل {e['n']}: التشكيل لا يطابق المجرّد حرفًا بحرف")
         return None
