@@ -25,7 +25,8 @@
    ],
    "quran_ref": [
     "33:41-42"
-   ]
+   ],
+   "quran_role": "evidence"
   },
   {
    "n": 2,
@@ -46,7 +47,15 @@
    ],
    "quran_ref": [
     "2:152"
-   ]
+   ],
+   "quran_role": "evidence",
+   "quran_portion": {
+    "2:152": {
+     "from": "فاذكروني",
+     "to": "اذكركم",
+     "lead": false
+    }
+   }
   },
   {
    "n": 3,
@@ -66,7 +75,15 @@
    ],
    "quran_ref": [
     "3:41"
-   ]
+   ],
+   "quran_role": "evidence",
+   "quran_portion": {
+    "3:41": {
+     "from": "واذكر",
+     "to": "والابكر",
+     "lead": true
+    }
+   }
   }
  ]
 }

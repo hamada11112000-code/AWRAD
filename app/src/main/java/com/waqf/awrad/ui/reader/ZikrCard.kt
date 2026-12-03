@@ -77,6 +77,8 @@ fun ZikrCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (item.grade.isNotBlank()) Pill(item.grade, c.chipGreenBg, c.accent)
                 if (item.isAyah) Pill("آية", c.chipGreenBg, c.accent)
+                // الكتاب ساقها استدلالًا، لا أمرًا بقراءتها
+                if (item.isQuote) Pill("استدلَّ به الكتاب", c.goldSoft, c.goldInk)
                 Spacer(Modifier.weight(1f))
                 if (item.count > 0) Pill(countLabel(item.count), c.goldSoft, c.goldInk)
             }
@@ -92,7 +94,7 @@ fun ZikrCard(
             }
             Spacer(Modifier.height(14.dp))
 
-            val big = item.hasZikr || item.isAyah
+            val big = item.hasZikr || item.isAyah || item.isQuote
             // Each face draws differently at one point size, so the chosen face carries its own factor.
             val face = AwradTheme.zikrFont
             val size = (if (big) 25f else 20f) * fontScale * face.sizeFactor()

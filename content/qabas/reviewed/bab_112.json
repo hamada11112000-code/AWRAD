@@ -25,7 +25,15 @@
    ],
    "quran_ref": [
     "33:35"
-   ]
+   ],
+   "quran_role": "evidence",
+   "quran_portion": {
+    "33:35": {
+     "from": "والذكرين",
+     "to": "عظيما",
+     "lead": true
+    }
+   }
   },
   {
    "n": 2,
@@ -45,7 +53,8 @@
    ],
    "quran_ref": [
     "13:28"
-   ]
+   ],
+   "quran_role": "evidence"
   },
   {
    "n": 3,

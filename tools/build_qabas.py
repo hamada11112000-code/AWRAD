@@ -14,6 +14,9 @@
   * حذف الحركات من `zikrVocalized` يجب أن يطابق `zikr` حرفًا بحرف.
   * كل `quran_ref` يجب أن يوجد في `quran.json`، ولا يُكتب حرف قرآن هنا.
   * المدخل الذي لا ذكر فيه ولا آية لا يدخل جلسةً، ويبقى في بابه.
+  * `quran_portion` حدودُه مفاتيحُ بحثٍ على المصحف لا نصّ؛ فإن لم تُطابق رُفض البناء.
+  * `quran_role` = "evidence": آيةٌ استدلّ بها الكتاب، تُعرض نوعَ "quote" بلا عدّاد
+    ولا تدخل جلسةً. و"recited": آيةٌ أمر الكتاب بقراءتها، فتُعرض ذكرًا يُتلى.
 
 التشغيل:  python3 tools/build_qabas.py  [--check]
 """
@@ -80,8 +83,48 @@ def quran_names() -> dict[int, str]:
     return {v["surah"]: v["name"] for k, v in q.items() if not k.startswith("_")}
 
 
-def render_refs(refs: list[str], ayat, names, errs: list[str]) -> tuple[str, str]:
+# محارفُ الضبط والرسم العثماني، تُطرح عند مطابقة حدود الجزء المسوق
+_MARKS = "".join(chr(x) for x in (
+    list(range(0x64B, 0x660)) + [0x670, 0x657, 0x65E, 0x6D6, 0x6D7, 0x6D8, 0x6D9,
+    0x6DA, 0x6DB, 0x6DC, 0x6DF, 0x6E0, 0x6E1, 0x6E2, 0x6E5, 0x6E6, 0x6E7, 0x6E8,
+    0x6EA, 0x6EB, 0x6EC, 0x6ED, 0x6DD]))
+
+
+def _bare_word(w: str) -> str:
+    w = "".join(ch for ch in w if ch not in _MARKS)
+    for a, b in (("ٱ", "ا"), ("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ٓ", "")):
+        w = w.replace(a, b)
+    return w
+
+
+def cut_portion(text: str, bound: dict, ref: str, errs: list[str]) -> str:
+    """
+    يقتصر على ما ساقه الكتاب من الآية، بحدودٍ سجّلها المراجع من الصورة.
+
+    والحدودُ **مفاتيحُ بحثٍ لا نصّ**: تُطابَق على كلمات المصحف مجرَّدةً، ويُقتطع
+    النصُّ المشكولُ نفسه بين الموضعين. فلا يدخل المخرجَ حرفٌ إلا من المصحف،
+    وإن لم تُطابق الحدودُ رُفض البناء ولم يُعرض نصٌّ ناقصٌ بالصمت.
+    """
+    words = text.split()
+    bare = [_bare_word(w) for w in words]
+    start, end = _bare_word(bound["from"]), _bare_word(bound["to"])
+    if bare.count(start) != 1 or bare.count(end) != 1:
+        errs.append(
+            f"حدُّ الجزء المسوق من {ref} غير فريد في المصحف: "
+            f"«{bound['from']}» ({bare.count(start)} مرّة) و«{bound['to']}» ({bare.count(end)} مرّة)"
+        )
+        return ""
+    i, j = bare.index(start), bare.index(end)
+    if i > j:
+        errs.append(f"حدُّ الجزء المسوق من {ref} مقلوب: «{bound['from']}» بعد «{bound['to']}»")
+        return ""
+    return " ".join(words[i:j + 1])
+
+
+def render_refs(refs: list[str], ayat, names, errs: list[str],
+                portions: dict | None = None) -> tuple[str, str]:
     """نصّ الآيات كما في المصحف، ولا يُكتب منه حرف هنا."""
+    portions = portions or {}
     parts, labels = [], []
     for r in refs:
         s, _, rng = r.partition(":")
@@ -93,7 +136,16 @@ def render_refs(refs: list[str], ayat, names, errs: list[str]) -> tuple[str, str
                 errs.append(f"آية غير موجودة في quran.json: {s}:{a}")
                 return "", ""
             got.append(ayat[s][a])
-        parts.append("﴿" + " ".join(got) + "﴾")
+        body = " ".join(got)
+        bound = portions.get(r)
+        if bound:
+            body = cut_portion(body, bound, r, errs)
+            if not body:
+                return "", ""
+            # الكتاب نفسه يبدأ بثلاث نقطٍ حيث أسقط صدر الآية
+            if bound.get("lead"):
+                body = "… " + body
+        parts.append("﴿" + body + "﴾")
         if lo == 1 and hi == len(ayat[s]):
             labels.append(names[s])
         else:
@@ -132,7 +184,8 @@ def make_item(e: dict, iid: str, ayat, names, errs,
 
     text, ref, named = "", "", ""
     if e.get("quran_ref"):
-        text, ref = render_refs(e["quran_ref"], ayat, names, errs)
+        text, ref = render_refs(e["quran_ref"], ayat, names, errs,
+                                e.get("quran_portion"))
         # المتلوّ هو الآيات نفسها؛ ولفظ الحديث الذي سمّاها يصير عنوانًا لها
         if text:
             named, voc = voc, ""
@@ -152,14 +205,19 @@ def make_item(e: dict, iid: str, ayat, names, errs,
             "grade": grade_line(e), "source": source_line(e.get("page_small", 0)),
             "ref": "",
         }
+    # آيةٌ ساقها الكتاب استدلالًا لا أمرًا بقراءتها: تُعرض مُعزاةً، ولا تُعدّ،
+    # ولا تدخل جلسةً — لئلّا توضع في موضع «قل هذا».
+    is_quote = bool(text) and not voc and e.get("quran_role") == "evidence"
+    if is_quote and in_session:
+        return None
     return {
         "id": iid,
-        "type": "ayah" if (text and not voc) else "hadith",
+        "type": "quote" if is_quote else ("ayah" if (text and not voc) else "hadith"),
         "num": e.get("_display_num", e["n"]),
         "page": e.get("page_small", 0),
         "subheading": e.get("heading", "") or named,
         "zikr": body,
-        "count": e.get("count") or 0,
+        "count": 0 if is_quote else (e.get("count") or 0),
         "fadl": e.get("fadl") or "",
         "grade": grade_line(e),
         "source": source_line(e.get("page_small", 0)),

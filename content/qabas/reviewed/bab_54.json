@@ -31,7 +31,8 @@
    ],
    "quran_ref": [
     "2:255"
-   ]
+   ],
+   "quran_role": "recited"
   },
   {
    "n": 2,
@@ -128,7 +129,8 @@
    ],
    "quran_ref": [
     "2:285-286"
-   ]
+   ],
+   "quran_role": "recited"
   }
  ]
 }

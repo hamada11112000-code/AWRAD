@@ -26,7 +26,8 @@
    ],
    "quran_ref": [
     "8:45"
-   ]
+   ],
+   "quran_role": "evidence"
   },
   {
    "n": 2,
@@ -46,7 +47,8 @@
    ],
    "quran_ref": [
     "2:250"
-   ]
+   ],
+   "quran_role": "evidence"
   },
   {
    "n": 3,
@@ -65,7 +67,8 @@
    ],
    "quran_ref": [
     "3:147"
-   ]
+   ],
+   "quran_role": "evidence"
   }
  ]
 }

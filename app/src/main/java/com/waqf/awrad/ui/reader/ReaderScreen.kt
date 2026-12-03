@@ -118,6 +118,8 @@ fun ReaderScreen(
     /** One count on [page], wherever the finger landed. Returns silently when already complete. */
     fun count(page: Int, at: Offset) {
         val item = items.getOrNull(page) ?: return
+        // A verse the book cites as evidence is not counted: it is not asked to be said.
+        if (item.isQuote) return
         val target = item.count.coerceAtLeast(1)
         val done = counts[page] ?: 0
         if (done >= target) return
@@ -264,7 +266,14 @@ fun ReaderScreen(
                     .padding(top = 4.dp, bottom = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (item.isQuote) {
+                    // No ring at all: a counter here would invite the reader to recite it.
+                    Text(
+                        "آيةٌ ساقها الكتابُ استدلالًا · اسحب للتالي",
+                        color = c.mute,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CounterRing(
                         done = done,
                         target = target,

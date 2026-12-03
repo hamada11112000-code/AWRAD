@@ -54,6 +54,14 @@ data class Item(
 ) {
     val isHadith get() = type == TYPE_HADITH
     val isAyah get() = type == TYPE_AYAH
+
+    /**
+     * An ayah the book cites as evidence, not one it tells the reader to recite
+     * («قال الله تعالى» under a chapter on the merit of dhikr, as against «فاقرأ آية الكرسي»).
+     * It is shown as a citation, carries no counter and joins no session, so that nothing
+     * sits in the place of «say this» that the book does not ask to be said.
+     */
+    val isQuote get() = type == TYPE_QUOTE
     val hasZikr get() = zikr.isNotBlank()
     val hasHiddenDetails get() = isnad.isNotBlank() || source.isNotBlank() || takhrij.isNotBlank() || notes.isNotEmpty()
 
@@ -61,7 +69,7 @@ data class Item(
     val displayText: String
         get() = when {
             hasZikr -> zikr
-            isAyah -> text
+            isAyah, isQuote -> text
             isHadith -> matn
             else -> text
         }
@@ -70,6 +78,7 @@ data class Item(
         const val TYPE_HADITH = "hadith"
         const val TYPE_AYAH = "ayah"
         const val TYPE_TEXT = "text"
+        const val TYPE_QUOTE = "quote"
     }
 }
 

@@ -26,7 +26,15 @@
    ],
    "quran_ref": [
     "3:191"
-   ]
+   ],
+   "quran_role": "evidence",
+   "quran_portion": {
+    "3:191": {
+     "from": "الذين",
+     "to": "جنوبهم",
+     "lead": false
+    }
+   }
   },
   {
    "n": 2,
