@@ -4,7 +4,8 @@
 يبني `app/src/main/assets/azkar.json` من المراجَع من «قبس مختار».
 
 المدخلات:
-  content/qabas/reviewed/bab_*.json   الأبواب المراجَعة بالصور
+  content/qabas/reviewed/bab_*.json     أبوابُ «قبس» المراجَعة بالصور
+  content/qabas/reviewed/kabir_*.json   أبوابُ التعوّذ من «الصحيح المسند»
   content/qabas/quran.json            نصّ الآيات بالرسم العثماني المشكول
 
 المخرجات: فئات التطبيق، وأولها جلستا «أذكار الصباح» و«أذكار المساء»
@@ -158,8 +159,11 @@ def ar_digits(n: int) -> str:
     return str(n).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
 
 
-def source_line(page: int) -> str:
-    return f"قبس مختار من صحيح الأذكار، ص{ar_digits(page)}"
+QABAS = "قبس مختار من صحيح الأذكار"
+
+
+def source_line(page: int, book: str = QABAS) -> str:
+    return f"{book}، ص{ar_digits(page)}"
 
 
 def grade_line(e: dict) -> str:
@@ -168,7 +172,8 @@ def grade_line(e: dict) -> str:
 
 
 def make_item(e: dict, iid: str, ayat, names, errs,
-              evening: bool = False, in_session: bool = False) -> dict | None:
+              evening: bool = False, in_session: bool = False,
+              book: str = QABAS) -> dict | None:
     voc, plain = e["zikrVocalized"], e["zikr"]
     for field in ("zikr", "zikrVocalized", "fadl", "heading", "grade"):
         check_forbidden(e.get(field) or "", f"المدخل {e['n']} ({field})", errs)
@@ -198,11 +203,12 @@ def make_item(e: dict, iid: str, ayat, names, errs,
         body = e.get("fadl") or ""
         if not body:
             return None
+        page = e.get("page_small") or e.get("page_kabir") or 0
         return {
             "id": iid, "type": "text", "num": e.get("_display_num", e["n"]),
-            "page": e.get("page_small", 0), "subheading": e.get("heading", ""),
+            "page": page, "subheading": e.get("heading", ""),
             "zikr": "", "text": body, "count": 0, "fadl": "",
-            "grade": grade_line(e), "source": source_line(e.get("page_small", 0)),
+            "grade": grade_line(e), "source": source_line(page, book),
             "ref": "",
         }
     # آيةٌ ساقها الكتاب استدلالًا لا أمرًا بقراءتها: تُعرض مُعزاةً، ولا تُعدّ،
@@ -214,13 +220,13 @@ def make_item(e: dict, iid: str, ayat, names, errs,
         "id": iid,
         "type": "quote" if is_quote else ("ayah" if (text and not voc) else "hadith"),
         "num": e.get("_display_num", e["n"]),
-        "page": e.get("page_small", 0),
+        "page": e.get("page_small") or e.get("page_kabir") or 0,
         "subheading": e.get("heading", "") or named,
         "zikr": body,
         "count": 0 if is_quote else (e.get("count") or 0),
         "fadl": e.get("fadl") or "",
         "grade": grade_line(e),
-        "source": source_line(e.get("page_small", 0)),
+        "source": source_line(e.get("page_small") or e.get("page_kabir") or 0, book),
         "ref": ref,
     }
 
@@ -231,15 +237,25 @@ def main() -> None:
     a = ap.parse_args()
 
     ayat, names, errs = load_quran(), quran_names(), []
+    # أبوابُ «قبس» أوّلًا بترتيب صفحاتها، ثم أبوابُ التعوّذ المنقولةُ من
+    # «الصحيح المسند» بترتيب صفحاتها — فيبقى ترتيبُ قبسٍ كما هو، ويأتي المزيد بعده.
     babs = []
     for f in sorted(REVIEWED.glob("bab_*.json")):
         babs.append((f.stem, json.loads(f.read_text(encoding="utf-8"))))
     if not babs:
         sys.exit("لا أبواب مراجَعة في content/qabas/reviewed.")
+    kabir = []
+    for f in sorted(REVIEWED.glob("kabir_*.json")):
+        kabir.append((f.stem, json.loads(f.read_text(encoding="utf-8"))))
+
+    def first_page(b: dict) -> int:
+        return (b.get("pages_small") or b.get("pages_kabir") or [0])[0]
 
     # ترقيمٌ عامّ بترتيب الصفحات: حقل n في ملفات المراجعة محلّيٌّ لكل باب
     # ويتصادم بين بابين إذا وجد مراجعٌ مدخلًا زائدًا، فلا يصلح للعرض.
-    babs.sort(key=lambda sb: (sb[1]["pages_small"][0], sb[0]))
+    babs.sort(key=lambda sb: (first_page(sb[1]), sb[0]))
+    kabir.sort(key=lambda sb: (first_page(sb[1]), sb[0]))
+    babs += kabir
     seq = 0
     for _stem, b in babs:
         for e in b["entries"]:
@@ -248,9 +264,10 @@ def main() -> None:
 
     cats, morning, evening = [], [], []
     for stem, b in babs:
+        book = b.get("source_book") or QABAS
         items = []
         for i, e in enumerate(b["entries"], 1):
-            it = make_item(e, f"{stem}-{i}", ayat, names, errs)
+            it = make_item(e, f"{stem}-{i}", ayat, names, errs, book=book)
             if it:
                 items.append(it)
             # مدخلٌ في باب «أذكار الصباح والمساء» لم يُنصَّ على وقته: عنوانُ بابه
@@ -263,19 +280,19 @@ def main() -> None:
                     "ولا يُترك unspecified فيسقط من الجلستين"
                 )
             if t in ("morning", "both"):
-                m = make_item(e, f"m-{e['n']}", ayat, names, errs, in_session=True)
+                m = make_item(e, f"m-{e['n']}", ayat, names, errs, in_session=True, book=book)
                 if m:
                     morning.append(m)
             if t in ("evening", "both"):
                 v = make_item(e, f"e-{e['n']}", ayat, names, errs,
-                              evening=True, in_session=True)
+                              evening=True, in_session=True, book=book)
                 if v:
                     evening.append(v)
         cats.append({
-            "id": stem.replace("bab_", "c"),
+            "id": stem.replace("bab_", "c").replace("kabir_", "k"),
             "title": b["bab"],
             "bookTitle": b["bab"],
-            "page": b["pages_small"][0],
+            "page": first_page(b),
             "featured": FEATURED.get(b["bab"]),
             "items": items,
         })
