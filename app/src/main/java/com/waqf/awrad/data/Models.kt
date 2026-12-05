@@ -69,7 +69,7 @@ data class Item(
     val displayText: String
         get() = when {
             hasZikr -> zikr
-            isAyah, isQuote -> text
+            isAyah || isQuote -> text
             isHadith -> matn
             else -> text
         }
