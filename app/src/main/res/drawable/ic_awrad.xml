@@ -5,8 +5,9 @@
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?attr/colorControlNormal">
+    android:viewportHeight="24">
+    <!-- بلا android:tint: ‏?attr/colorControlNormal من ثيمات AppCompat، وهذا
+         تطبيق Compose فلا يجده AAPT. و‎Icon في Compose يلوّنه من اللوحة. -->
     <path android:fillColor="#FF000000" android:pathData="M12.00,2.62 a1.08,1.08 0 1,0 0.01,0 Z" />
     <path android:fillColor="#FF000000" android:pathData="M14.99,3.30 a1.08,1.08 0 1,0 0.01,0 Z" />
     <path android:fillColor="#FF000000" android:pathData="M17.39,5.22 a1.08,1.08 0 1,0 0.01,0 Z" />
