@@ -60,6 +60,7 @@ import com.waqf.awrad.data.Settings
 import com.waqf.awrad.data.ThemeMode
 import com.waqf.awrad.data.ZikrFont
 import com.waqf.awrad.ui.components.Emblem
+import com.waqf.awrad.ui.components.rememberCountFeedback
 import com.waqf.awrad.ui.components.WaqfSealBackground
 import com.waqf.awrad.ui.theme.AwradTheme
 import com.waqf.awrad.ui.theme.family
@@ -191,6 +192,9 @@ fun SettingsScreen(
 
             Text("ما تُحسّه عند كل عدّة", style = MaterialTheme.typography.bodyMedium, color = c.ink)
             Spacer(Modifier.height(6.dp))
+            // الضغطُ على الخيار يُسمعه ويُحسّه في حينه، فلا يحتاج المستخدم أن
+            // يخرج إلى العدّاد ليعرف ما اختار.
+            val preview = rememberCountFeedback(settings.countFeedback)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CountFeedback.entries.forEach { f ->
                     val sel = settings.countFeedback == f
@@ -200,7 +204,7 @@ fun SettingsScreen(
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (sel) c.accent else c.card)
-                            .clickable { onCountFeedback(f) }
+                            .clickable { onCountFeedback(f); if (sel) preview.tick() }
                             .padding(vertical = 10.dp),
                         color = if (sel) Color.White else c.ink,
                         textAlign = TextAlign.Center,
@@ -209,7 +213,9 @@ fun SettingsScreen(
                 }
             }
             Text(
-                settings.countFeedback.note + " — وعند تمام العدد هزّةٌ أطولُ تُعلمك أنّ الوِرد انتهى.",
+                settings.countFeedback.note +
+                    " — واضغط الخيارَ المختارَ مرّةً أخرى لتجرّبه. وعند تمام العدد" +
+                    " هزّةٌ أطولُ تُعلمك أنّ الوِرد انتهى.",
                 style = MaterialTheme.typography.labelSmall,
                 color = c.mute,
                 modifier = Modifier.padding(top = 4.dp),

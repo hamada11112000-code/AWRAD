@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,8 +55,7 @@ import com.waqf.awrad.data.CountFeedback
 import com.waqf.awrad.data.Wird
 import com.waqf.awrad.data.ar
 import com.waqf.awrad.ui.components.PatternBackground
-import com.waqf.awrad.ui.components.countDone
-import com.waqf.awrad.ui.components.countTick
+import com.waqf.awrad.ui.components.rememberCountFeedback
 import com.waqf.awrad.ui.components.ProgressRing
 import com.waqf.awrad.ui.theme.AwradTheme
 import com.waqf.awrad.ui.theme.family
@@ -79,7 +77,7 @@ fun WirdCounterScreen(
     onNextUnfinished: () -> Boolean = { false },
 ) {
     val c = AwradTheme.colors
-    val view = LocalView.current
+    val fb = rememberCountFeedback(feedback)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.5f), label = "press")
@@ -117,13 +115,13 @@ fun WirdCounterScreen(
                         detectTapGestures(
                             // إلى أوّل وردٍ **لم يتمّ**، لا إلى الذي يليه، فقد يكون تامًّا.
                             onDoubleTap = {
-                                if (doubleTapNext && onNextUnfinished()) view.countTick(feedback)
+                                if (doubleTapNext && onNextUnfinished()) fb.tick()
                             },
                         )
                     } else {
                         detectTapGestures { at ->
                             val last = count + 1 >= wird.target
-                            if (last) view.countDone(feedback) else view.countTick(feedback)
+                            if (last) fb.done() else fb.tick()
                             if (motion) {
                                 rippleAt = at
                                 scope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(620)) }

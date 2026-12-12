@@ -52,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,8 +62,7 @@ import com.waqf.awrad.data.Category
 import com.waqf.awrad.data.Settings
 import com.waqf.awrad.data.ar
 import com.waqf.awrad.ui.components.PatternBackground
-import com.waqf.awrad.ui.components.countDone
-import com.waqf.awrad.ui.components.countTick
+import com.waqf.awrad.ui.components.rememberCountFeedback
 import com.waqf.awrad.ui.theme.AwradTheme
 import com.waqf.awrad.ui.theme.uiFamily
 import kotlinx.coroutines.delay
@@ -97,8 +95,8 @@ fun ReaderScreen(
     val counts = remember(category.id) { mutableStateMapOf<Int, Int>() }
     val expanded = remember(category.id) { mutableStateMapOf<Int, Boolean>() }
     val scope = rememberCoroutineScope()
-    val view = LocalView.current
     val clipboard = LocalClipboardManager.current
+    val feedback = rememberCountFeedback(settings.countFeedback)
     val c = AwradTheme.colors
     val motion = AwradTheme.motion
 
@@ -110,7 +108,7 @@ fun ReaderScreen(
     var completedAt by remember { mutableStateOf(-1) }
 
     fun buzz(long: Boolean) {
-        if (long) view.countDone(settings.countFeedback) else view.countTick(settings.countFeedback)
+        if (long) feedback.done() else feedback.tick()
     }
 
     /** One count on [page], wherever the finger landed. Returns silently when already complete. */
