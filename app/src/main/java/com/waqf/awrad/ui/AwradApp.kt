@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -25,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -37,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.waqf.awrad.R
 import com.waqf.awrad.ui.awrad.AwradScreen
 import com.waqf.awrad.ui.awrad.WirdCounterScreen
 import com.waqf.awrad.ui.home.HomeScreen
@@ -45,11 +46,19 @@ import com.waqf.awrad.ui.search.SearchScreen
 import com.waqf.awrad.ui.settings.SettingsScreen
 import com.waqf.awrad.ui.theme.AwradTheme
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(
+    val route: String,
+    val label: String,
+    val icon: ImageVector? = null,
+    /** يُستعمل حين لا يفي رمزُ Material، فيُرسم الرمزُ في `res/drawable`. */
+    val iconRes: Int? = null,
+)
 
 private val tabs = listOf(
     Tab("home", "الأذكار", Icons.Outlined.MenuBook),
-    Tab("awrad", "أورادي", Icons.Outlined.AutoAwesome),
+    // أورادي: مسبحةٌ مرسومة، لا نجمةُ «AutoAwesome» — فذاتُ أربعة أطرافٍ متقاطعة
+    // قد تُقرأ صليبًا، ولا يكون ذلك في تطبيقٍ وقفٍ إسلاميّ.
+    Tab("awrad", "أورادي", icon = null, iconRes = R.drawable.ic_awrad),
     Tab("search", "بحث", Icons.Outlined.Search),
     Tab("settings", "الإعدادات", Icons.Outlined.Settings),
 )
@@ -159,7 +168,8 @@ fun AwradApp(
                                 onPalette = { vm.setPalette(it) },
                                 onZikrFont = { vm.setZikrFont(it) },
                                 onFontScale = { vm.setFontScale(it) },
-                                onHaptics = { vm.setHaptics(it) },
+                                onCountFeedback = { vm.setCountFeedback(it) },
+                                onDoubleTapNext = { vm.setDoubleTapNext(it) },
                                 onAutoAdvance = { vm.setAutoAdvance(it) },
                                 onMotion = { vm.setMotion(it) },
                                 onTapAnywhere = { vm.setTapAnywhere(it) },
@@ -197,11 +207,26 @@ fun AwradApp(
                                 WirdCounterScreen(
                                     wird = wird,
                                     count = daily.countOf(wird),
-                                    haptics = settings.haptics,
+                                    feedback = settings.countFeedback,
+                                    doubleTapNext = settings.doubleTapNext,
                                     onIncrement = { vm.addCount(id, 1) },
                                     onUndo = { vm.addCount(id, -1) },
                                     onReset = { vm.resetCount(id) },
                                     onBack = { nav.popBackStack() },
+                                    onNextUnfinished = {
+                                        // أوّلُ وردٍ لم يتمّ بعد هذا، فإن لم يوجد فمن أوّل
+                                        // القائمة — فيدور على ما بقي ولا يقف عند آخرها.
+                                        val list = daily.awrad
+                                        val here = list.indexOfFirst { it.id == id }
+                                        val next = (list.drop(here + 1) + list.take(here.coerceAtLeast(0)))
+                                            .firstOrNull { daily.countOf(it) < it.target }
+                                        if (next == null) false else {
+                                            nav.navigate("wird/${next.id}") {
+                                                popUpTo("wird/{id}") { inclusive = true }
+                                            }
+                                            true
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -220,7 +245,13 @@ private fun BottomBar(current: String?, onSelect: (String) -> Unit) {
             NavigationBarItem(
                 selected = current == t.route,
                 onClick = { onSelect(t.route) },
-                icon = { Icon(t.icon, contentDescription = t.label) },
+                icon = {
+                    when {
+                        t.icon != null -> Icon(t.icon, contentDescription = t.label)
+                        t.iconRes != null ->
+                            Icon(painterResource(t.iconRes), contentDescription = t.label)
+                    }
+                },
                 label = { Text(t.label, style = MaterialTheme.typography.labelSmall) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = c.accent,

@@ -1,6 +1,5 @@
 package com.waqf.awrad.ui.awrad
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -53,9 +52,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.waqf.awrad.data.CountFeedback
 import com.waqf.awrad.data.Wird
 import com.waqf.awrad.data.ar
 import com.waqf.awrad.ui.components.PatternBackground
+import com.waqf.awrad.ui.components.countDone
+import com.waqf.awrad.ui.components.countTick
 import com.waqf.awrad.ui.components.ProgressRing
 import com.waqf.awrad.ui.theme.AwradTheme
 import com.waqf.awrad.ui.theme.family
@@ -66,11 +68,15 @@ import com.waqf.awrad.ui.theme.Brand
 fun WirdCounterScreen(
     wird: Wird,
     count: Int,
-    haptics: Boolean,
+    feedback: CountFeedback,
+    /** ضغطتان متتاليتان على وردٍ تمَّ عدُّه تنقلان إلى أوّل وردٍ لم يتمّ. */
+    doubleTapNext: Boolean,
     onIncrement: () -> Unit,
     onUndo: () -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit,
+    /** يُستدعى بالضغطتين، ويعيد false إن لم يبقَ وردٌ غيرُ تامّ. */
+    onNextUnfinished: () -> Boolean = { false },
 ) {
     val c = AwradTheme.colors
     val view = LocalView.current
@@ -103,21 +109,28 @@ fun WirdCounterScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .pointerInput(wird.id, wird.target, haptics) {
-                    detectTapGestures { at ->
-                        if (done) return@detectTapGestures
-                        if (haptics) {
-                            view.performHapticFeedback(
-                                if (count + 1 >= wird.target) HapticFeedbackConstants.LONG_PRESS
-                                else HapticFeedbackConstants.KEYBOARD_TAP
-                            )
+                .pointerInput(wird.id, wird.target, feedback, done, doubleTapNext) {
+                    // **لا يُسجَّل `onDoubleTap` إلا بعد تمام الورد.** فلو سُجِّل دائمًا
+                    // لانتظرت كلُّ ضغطةٍ مهلةَ الضغطتين (نحو ثلث ثانية) قبل أن تُحسب،
+                    // فيصير العدُّ ثقيلًا. وبعد التمام لا عدَّ أصلًا، فلا ضرر في الانتظار.
+                    if (done) {
+                        detectTapGestures(
+                            // إلى أوّل وردٍ **لم يتمّ**، لا إلى الذي يليه، فقد يكون تامًّا.
+                            onDoubleTap = {
+                                if (doubleTapNext && onNextUnfinished()) view.countTick(feedback)
+                            },
+                        )
+                    } else {
+                        detectTapGestures { at ->
+                            val last = count + 1 >= wird.target
+                            if (last) view.countDone(feedback) else view.countTick(feedback)
+                            if (motion) {
+                                rippleAt = at
+                                scope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(620)) }
+                                scope.launch { pulse.snapTo(0f); pulse.animateTo(1f, tween(340)) }
+                            }
+                            onIncrement()
                         }
-                        if (motion) {
-                            rippleAt = at
-                            scope.launch { ripple.snapTo(0f); ripple.animateTo(1f, tween(620)) }
-                            scope.launch { pulse.snapTo(0f); pulse.animateTo(1f, tween(340)) }
-                        }
-                        onIncrement()
                     }
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -191,7 +204,11 @@ fun WirdCounterScreen(
                 }
             }
             Text(
-                if (done) "تقبّل اللّه منك" else "اضغط في أيّ موضع للعدّ",
+                when {
+                    done && doubleTapNext -> "تقبّل اللّه منك · اضغط مرّتين للوِرد التالي"
+                    done -> "تقبّل اللّه منك"
+                    else -> "اضغط في أيّ موضع للعدّ"
+                },
                 Modifier.padding(bottom = 28.dp),
                 color = c.mute,
                 style = MaterialTheme.typography.bodyMedium,

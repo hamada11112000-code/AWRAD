@@ -37,3 +37,13 @@ data class Reminder(
     val hour get() = minuteOfDay / 60
     val minute get() = minuteOfDay % 60
 }
+
+/**
+ * ما يُحسُّ به عند كلّ عدّة. والقارئُ يختار، فمنهم من يعدّ في مجلسٍ لا يُرفع فيه
+ * صوت، ومنهم من يريد نقرةً مسموعة، ومنهم من لا يريد شيئًا.
+ */
+enum class CountFeedback(val label: String, val note: String) {
+    VIBRATE("هزّة", "هزّةٌ خفيفةٌ عند كل عدّة"),
+    TICK("نقرة", "صوتُ نقرةٍ خفيف، على صوت النظام"),
+    NONE("بلا", "لا هزّةَ ولا صوت"),
+}

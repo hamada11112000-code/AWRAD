@@ -1,6 +1,5 @@
 package com.waqf.awrad.ui.reader
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -64,6 +63,8 @@ import com.waqf.awrad.data.Category
 import com.waqf.awrad.data.Settings
 import com.waqf.awrad.data.ar
 import com.waqf.awrad.ui.components.PatternBackground
+import com.waqf.awrad.ui.components.countDone
+import com.waqf.awrad.ui.components.countTick
 import com.waqf.awrad.ui.theme.AwradTheme
 import com.waqf.awrad.ui.theme.uiFamily
 import kotlinx.coroutines.delay
@@ -109,10 +110,7 @@ fun ReaderScreen(
     var completedAt by remember { mutableStateOf(-1) }
 
     fun buzz(long: Boolean) {
-        if (!settings.haptics) return
-        view.performHapticFeedback(
-            if (long) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP
-        )
+        if (long) view.countDone(settings.countFeedback) else view.countTick(settings.countFeedback)
     }
 
     /** One count on [page], wherever the finger landed. Returns silently when already complete. */
@@ -165,7 +163,7 @@ fun ReaderScreen(
                 // The whole page counts. The pager still gets the drag, because a tap gesture
                 // does not consume one, and the zikr text keeps its own vertical scroll.
                 .then(
-                    if (settings.tapAnywhere) Modifier.pointerInput(items.size, settings.haptics) {
+                    if (settings.tapAnywhere) Modifier.pointerInput(items.size, settings.countFeedback) {
                         detectTapGestures(
                             onTap = { count(pager.currentPage, it) },
                             onLongPress = { counts[pager.currentPage] = 0; buzz(true) },

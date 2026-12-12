@@ -27,7 +27,11 @@ data class Settings(
     val palette: Palette = Palette.AUTO,
     val zikrFont: ZikrFont = ZikrFont.SANS,
     val fontScale: Float = 1f,
+    /** يبقى للتوافق مع ما حُفظ قبلُ، والمعتمَد [countFeedback]. */
     val haptics: Boolean = true,
+    val countFeedback: CountFeedback = CountFeedback.VIBRATE,
+    /** ضغطتان متتاليتان على وردٍ تمَّ عدُّه تنقل إلى أوّل وردٍ لم يتمّ. */
+    val doubleTapNext: Boolean = true,
     val autoAdvance: Boolean = true,
     /** Ripples, pulses and the exhale between adhkar. Off also when the system asks for less motion. */
     val motion: Boolean = true,
@@ -84,6 +88,8 @@ class UserStore(private val context: Context) {
         val eUri = stringPreferencesKey("evening_uri")
         val fontScale = floatPreferencesKey("font_scale")
         val haptics = booleanPreferencesKey("haptics")
+        val countFeedback = stringPreferencesKey("count_feedback")
+        val doubleTapNext = booleanPreferencesKey("double_tap_next")
         val autoAdvance = booleanPreferencesKey("auto_advance")
         val favorites = stringSetPreferencesKey("favorites")
         val awrad = stringPreferencesKey("awrad")
@@ -101,6 +107,11 @@ class UserStore(private val context: Context) {
             zikrFont = p[Keys.zikrFont]?.let { runCatching { ZikrFont.valueOf(it) }.getOrNull() } ?: ZikrFont.SANS,
             fontScale = p[Keys.fontScale] ?: 1f,
             haptics = p[Keys.haptics] ?: true,
+            // من حفظ «الاهتزاز» قبلَ هذا الخيار يُنقل إلى ما يوافقه
+            countFeedback = p[Keys.countFeedback]
+                ?.let { runCatching { CountFeedback.valueOf(it) }.getOrNull() }
+                ?: if (p[Keys.haptics] == false) CountFeedback.NONE else CountFeedback.VIBRATE,
+            doubleTapNext = p[Keys.doubleTapNext] ?: true,
             autoAdvance = p[Keys.autoAdvance] ?: true,
             motion = p[Keys.motion] ?: true,
             tapAnywhere = p[Keys.tapAnywhere] ?: true,
@@ -138,6 +149,11 @@ class UserStore(private val context: Context) {
     suspend fun setTheme(mode: ThemeMode) = context.dataStore.edit { it[Keys.theme] = mode.name }
     suspend fun setFontScale(v: Float) = context.dataStore.edit { it[Keys.fontScale] = v }
     suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[Keys.haptics] = v }
+    suspend fun setCountFeedback(v: CountFeedback) = context.dataStore.edit {
+        it[Keys.countFeedback] = v.name
+        it[Keys.haptics] = v == CountFeedback.VIBRATE      // يبقى المفتاحان متّسقين
+    }
+    suspend fun setDoubleTapNext(v: Boolean) = context.dataStore.edit { it[Keys.doubleTapNext] = v }
     suspend fun setAutoAdvance(v: Boolean) = context.dataStore.edit { it[Keys.autoAdvance] = v }
     suspend fun setPalette(v: Palette) = context.dataStore.edit { it[Keys.palette] = v.name }
     suspend fun setZikrFont(v: ZikrFont) = context.dataStore.edit { it[Keys.zikrFont] = v.name }

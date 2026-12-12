@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.waqf.awrad.data.CountFeedback
 import com.waqf.awrad.data.Library
 import com.waqf.awrad.data.Palette
 import com.waqf.awrad.data.Reminder
@@ -74,7 +75,8 @@ fun SettingsScreen(
     onPalette: (Palette) -> Unit,
     onZikrFont: (ZikrFont) -> Unit,
     onFontScale: (Float) -> Unit,
-    onHaptics: (Boolean) -> Unit,
+    onCountFeedback: (CountFeedback) -> Unit,
+    onDoubleTapNext: (Boolean) -> Unit,
     onAutoAdvance: (Boolean) -> Unit,
     onMotion: (Boolean) -> Unit,
     onTapAnywhere: (Boolean) -> Unit,
@@ -185,8 +187,36 @@ fun SettingsScreen(
             Text("العدّ والحركة", style = MaterialTheme.typography.titleSmall, color = c.ink)
             Spacer(Modifier.height(8.dp))
             ToggleRow("العدّ بالضغط في أيّ موضع من الشاشة", settings.tapAnywhere, onTapAnywhere)
+            Spacer(Modifier.height(10.dp))
+
+            Text("ما تُحسّه عند كل عدّة", style = MaterialTheme.typography.bodyMedium, color = c.ink)
             Spacer(Modifier.height(6.dp))
-            ToggleRow("الاهتزاز عند العدّ", settings.haptics, onHaptics)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CountFeedback.entries.forEach { f ->
+                    val sel = settings.countFeedback == f
+                    Text(
+                        f.label,
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (sel) c.accent else c.card)
+                            .clickable { onCountFeedback(f) }
+                            .padding(vertical = 10.dp),
+                        color = if (sel) Color.White else c.ink,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+            Text(
+                settings.countFeedback.note + " — وعند تمام العدد هزّةٌ أطولُ تُعلمك أنّ الوِرد انتهى.",
+                style = MaterialTheme.typography.labelSmall,
+                color = c.mute,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+
+            Spacer(Modifier.height(10.dp))
+            ToggleRow("ضغطتان على وِردٍ تمَّ عدُّه تنقلان إلى أوّل وِردٍ لم يتمّ", settings.doubleTapNext, onDoubleTapNext)
             Spacer(Modifier.height(6.dp))
             ToggleRow("الانتقال تلقائيًا للذكر التالي عند اكتمال العدد", settings.autoAdvance, onAutoAdvance)
             Spacer(Modifier.height(6.dp))

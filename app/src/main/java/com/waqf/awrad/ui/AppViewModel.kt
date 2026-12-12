@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.waqf.awrad.data.Category
 import com.waqf.awrad.data.ContentRepository
+import com.waqf.awrad.data.CountFeedback
 import com.waqf.awrad.data.DailyState
 import com.waqf.awrad.data.Item
 import com.waqf.awrad.data.Library
@@ -68,6 +69,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setTheme(m: ThemeMode) = viewModelScope.launch { store.setTheme(m) }
     fun setFontScale(v: Float) = viewModelScope.launch { store.setFontScale(v) }
     fun setHaptics(v: Boolean) = viewModelScope.launch { store.setHaptics(v) }
+    fun setCountFeedback(v: CountFeedback) = viewModelScope.launch { store.setCountFeedback(v) }
+    fun setDoubleTapNext(v: Boolean) = viewModelScope.launch { store.setDoubleTapNext(v) }
     fun setAutoAdvance(v: Boolean) = viewModelScope.launch { store.setAutoAdvance(v) }
     fun setPalette(v: Palette) = viewModelScope.launch { store.setPalette(v) }
     fun setZikrFont(v: ZikrFont) = viewModelScope.launch { store.setZikrFont(v) }
