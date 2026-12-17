@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +83,7 @@ fun SettingsScreen(
     onMotion: (Boolean) -> Unit,
     onTapAnywhere: (Boolean) -> Unit,
     onReminder: (Boolean, Reminder) -> Unit,
+    onTestReminder: (Boolean) -> Unit,
 ) {
     val c = AwradTheme.colors
     Column(
@@ -238,12 +240,16 @@ fun SettingsScreen(
             title = "أذكار الصباح",
             reminder = settings.morning,
             onChange = { onReminder(true, it) },
+            onTest = { onTestReminder(true) },
         )
         ReminderCard(
             title = "أذكار المساء",
             reminder = settings.evening,
             onChange = { onReminder(false, it) },
+            onTest = { onTestReminder(false) },
         )
+
+        BatteryHint()
 
         Card {
             WaqfSealBackground {
@@ -376,7 +382,12 @@ private fun PaletteGrid(current: Palette, onPick: (Palette) -> Unit) {
  * restart and the reminder would fall silent without saying why.
  */
 @Composable
-private fun ReminderCard(title: String, reminder: Reminder, onChange: (Reminder) -> Unit) {
+private fun ReminderCard(
+    title: String,
+    reminder: Reminder,
+    onChange: (Reminder) -> Unit,
+    onTest: () -> Unit,
+) {
     val c = AwradTheme.colors
     val context = LocalContext.current
     var askTime by remember { mutableStateOf(false) }
@@ -437,6 +448,20 @@ private fun ReminderCard(title: String, reminder: Reminder, onChange: (Reminder)
             }
             Spacer(Modifier.height(8.dp))
             ToggleRow("صوت", reminder.sound) { onChange(reminder.copy(sound = it)) }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.accentSoft)
+                    .clickable { onTest() }
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("جرِّب التنبيه الآن", Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium, color = c.ink)
+                Text("اعرِضه", style = MaterialTheme.typography.labelLarge, color = c.accent)
+            }
             if (reminder.sound) {
                 Spacer(Modifier.height(8.dp))
                 Row(
@@ -512,4 +537,53 @@ private fun soundName(context: android.content.Context, uri: String): String {
         }
     }.getOrNull()
     return fromProvider ?: parsed.lastPathSegment ?: "ملفّ مختار"
+}
+
+/**
+ * تقييدُ البطارية يُسقط المنبّهَ أو يؤخّره، وبعضُ الأجهزة — Xiaomi وHuawei
+ * وOppo خاصّةً — تُقيّد كلَّ تطبيقٍ افتراضيًّا. فإن كان التطبيقُ مقيَّدًا بان
+ * ذلك هنا، ومعه بابُ الإعدادات، فلا يَحار المستخدمُ لِمَ لا يأتيه التنبيه.
+ */
+@Composable
+private fun BatteryHint() {
+    val c = AwradTheme.colors
+    val context = LocalContext.current
+    // يُعاد الفحصُ كلّما عاد المستخدم من الإعدادات
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    var unrestricted by remember { mutableStateOf(Reminders.batteryUnrestricted(context)) }
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                unrestricted = Reminders.batteryUnrestricted(context)
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
+    if (unrestricted) return
+
+    Card {
+        Text("التنبيه قد لا يأتي في وقته", style = MaterialTheme.typography.titleSmall, color = c.ink)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "النظامُ يُقيّد هذا التطبيقَ لتوفير البطارية، فيؤخّر منبّهَه أو يُسقطه. " +
+                "وبعضُ الأجهزة تفعل ذلك بكل تطبيقٍ من غير أن تُعلمك. " +
+                "ارفع التقييدَ عن «أوراد» ليأتيَك التنبيهُ في وقته.",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.mute,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "افتح إعدادات البطارية",
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(c.accent)
+                .clickable { Reminders.openBatterySettings(context) }
+                .padding(vertical = 11.dp),
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
 }

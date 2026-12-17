@@ -77,6 +77,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setMotion(v: Boolean) = viewModelScope.launch { store.setMotion(v) }
     fun setTapAnywhere(v: Boolean) = viewModelScope.launch { store.setTapAnywhere(v) }
 
+    /**
+     * يعرض تنبيه الوقت في حينه ليجرّبه المستخدم. ويُرجع false إن كانت التنبيهاتُ
+     * غيرَ مسموحة، فتُطلب الصلاحيةُ أوّلًا.
+     */
+    fun testReminder(morning: Boolean): Boolean {
+        val app = getApplication<Application>()
+        if (!Reminders.allowed(app)) return false
+        val s = settings.value
+        val r = if (morning) s.morning else s.evening
+        val items = _library.value?.categories
+            ?.firstOrNull { it.id == if (morning) "morning" else "evening" }
+            ?.items.orEmpty()
+        val minutes = ((items.sumOf { it.zikr.length } / 60.0 +
+            items.sumOf { it.count.coerceAtLeast(1) } * 1.2) / 60.0)
+            .let { if (it < 1) 1 else Math.round(it).toInt() }
+        return Reminders.postNow(app, morning, r, items.size, minutes)
+    }
+
     /** Saves a reminder and re-arms its alarm, so the two never drift apart. */
     fun setReminder(morning: Boolean, r: Reminder) = viewModelScope.launch {
         store.setReminder(morning, r)

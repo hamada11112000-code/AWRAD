@@ -1,5 +1,7 @@
 package com.waqf.awrad.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -81,6 +83,11 @@ fun AwradApp(
     val versionName = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
+
+    // تجربةُ التنبيه تحتاج صلاحيةَ الإشعارات، فتُطلب من هنا إن لم تكن ممنوحة
+    val askNotify = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> if (granted) vm.testReminder(true) }
 
     // A reminder was tapped: open its session once the content is loaded, then forget it.
     LaunchedEffect(openSession, library) {
@@ -174,6 +181,11 @@ fun AwradApp(
                                 onMotion = { vm.setMotion(it) },
                                 onTapAnywhere = { vm.setTapAnywhere(it) },
                                 onReminder = { morning, r -> vm.setReminder(morning, r) },
+                                onTestReminder = { morning ->
+                                    if (!vm.testReminder(morning)) askNotify.launch(
+                                        android.Manifest.permission.POST_NOTIFICATIONS
+                                    )
+                                },
                             )
                         }
                         composable(

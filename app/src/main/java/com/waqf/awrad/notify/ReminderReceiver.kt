@@ -29,8 +29,18 @@ class ReminderReceiver : BroadcastReceiver() {
                     Reminders.rescheduleAll(app, s.morning, s.evening)
                     return@launch
                 }
-                val morning = intent.getStringExtra(Reminders.EXTRA_SESSION) != "evening"
+                val which = intent.getStringExtra(Reminders.EXTRA_SESSION)
+                if (which != "morning" && which != "evening") {
+                    // منبّهٌ بلا هويّة: لا يُفترض أنّه الصباح، فيُعاد ضبطُ الاثنين
+                    // ولا يُعرض تنبيهٌ قد يكون في غير وقته.
+                    Reminders.rescheduleAll(app, s.morning, s.evening)
+                    return@launch
+                }
+                val morning = which == "morning"
                 val r = if (morning) s.morning else s.evening
+                // المنبّه صار لمرّةٍ واحدة (انظر Reminders.schedule)، فيُضبط ليومٍ
+                // آخر فورَ وقوعه — قبل عرض التنبيه، لئلّا ينقطع إن أخفق العرض.
+                Reminders.schedule(app, morning, r)
                 if (!r.enabled) return@launch
                 // The count comes from the content itself, so the notification never promises
                 // a number the session does not hold.
