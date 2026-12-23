@@ -81,7 +81,16 @@ def check_reviewed(errs: list[str], warns: list[str]) -> dict:
                 warns.append(f"{tag}: مفاتيح زائدة {sorted(extra)}")
             if missing:
                 fail(errs, f"{tag}: مفاتيح ناقصة {sorted(missing)}")
+            # نوعُ كلّ حقلٍ: اختلالُ الحقول يُسقط المدخلَ بالصمت، وقد وقع فعلًا
+            for key, typ in (("heading", str), ("zikr", str), ("zikrVocalized", str),
+                             ("fadl", str), ("grade", str), ("symbols", list),
+                             ("corrections", list), ("flags", list)):
+                v = e.get(key)
+                if v is not None and not isinstance(v, typ):
+                    fail(errs, f"{tag}: الحقل «{key}» نوعُه {type(v).__name__} لا {typ.__name__}")
             voc, plain = e.get("zikrVocalized", ""), e.get("zikr", "")
+            if not isinstance(voc, str) or not isinstance(plain, str):
+                continue
             if strip_harakat(voc) != plain:
                 fail(errs, f"{tag}: تجريدُ التشكيل لا يطابق المجرَّد")
             for field in SHOWN:
