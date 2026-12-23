@@ -1,9 +1,11 @@
 package com.waqf.awrad.ui.components
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -34,7 +36,7 @@ class CountFeedbacker internal constructor(
     /** عدّةٌ واحدة. */
     fun tick() {
         when (mode) {
-            CountFeedback.VIBRATE -> vibrate(TICK_MS)
+            CountFeedback.VIBRATE -> vibrate(TICK_MS, TICK_AMP)
             CountFeedback.TICK -> tone?.startTone(ToneGenerator.TONE_PROP_BEEP, TONE_MS)
             CountFeedback.NONE -> Unit
         }
@@ -45,22 +47,66 @@ class CountFeedbacker internal constructor(
      * إعلامٌ بانتهاء الوِرد يبلغ المستخدمَ وبصرُه في غير الشاشة.
      */
     fun done() {
-        vibrate(DONE_MS)
+        vibrate(DONE_MS, DONE_AMP)
         if (mode == CountFeedback.TICK) tone?.startTone(ToneGenerator.TONE_PROP_ACK, TONE_MS * 2)
     }
 
-    private fun vibrate(ms: Long) {
+    /**
+     * الهزّة. وفيها ثلاثةُ احتياطات، وقعت الحاجةُ إلى كلٍّ منها:
+     *
+     * **١) «الاستعمال» يُصرَّح به.** `vibrate(effect)` بلا صفاتٍ يُحسب استعمالُه
+     * «مجهولًا»، وأندرويد يعامله معاملةَ هزّة اللمس **فيُسكته** إذا أطفأ
+     * المستخدمُ «الاهتزاز عند اللمس». وهذا ما كنّا نهرب منه أصلًا، وهو أشبهُ
+     * ما يكون بسبب توقّفها بعد حين. فيُصرَّح بأنّه **محاكاةُ جسمٍ ماديّ**
+     * (نقرةُ حبّةِ مسبحة) لا هزّةُ لمس، وذاك استعمالٌ لا يَحجبه ذلك المفتاح.
+     *
+     * **٢) شدّةٌ صريحة.** `DEFAULT_AMPLITUDE` في نبضةٍ قصيرةٍ جدًّا قد تنزل تحت
+     * عتبة ما يُحسّ، أو يُسقطها المحرّكُ أصلًا. فتُطلب شدّةٌ معلومة.
+     *
+     * **٣) بديلٌ قديم.** إن أبى الجهازُ طريقةَ `VibrationEffect` رجعنا إلى
+     * الطريقة القديمة بدل أن تذهب الهزّةُ صامتةً كما كان يقع.
+     */
+    private fun vibrate(ms: Long, amplitude: Int) {
         val v = vibrator ?: return
         if (!v.hasVibrator()) return
-        runCatching {
-            v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        val effect = runCatching {
+            VibrationEffect.createOneShot(ms, amplitude.coerceIn(1, 255))
+        }.getOrNull() ?: return
+        val ok = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                // **لا `USAGE_TOUCH`**: هو بعينه ما يُسكته مفتاحُ «الاهتزاز عند
+                // اللمس». و«محاكاةُ جسمٍ ماديّ» هي وصفُ ما نصنع حقًّا: نقرةُ
+                // حبّةِ مسبحة، لا هزّةُ زرٍّ في الواجهة.
+                v.vibrate(
+                    effect,
+                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_PHYSICAL_EMULATION),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(effect, SONIFICATION)
+            }
+        }.isSuccess
+        if (!ok) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                v.vibrate(ms)
+            }
         }
     }
 
     private companion object {
-        const val TICK_MS = 18L
-        const val DONE_MS = 160L
+        /** أطولُ قليلًا من ١٨ مللي: تلك تنزل أحيانًا تحت عتبة ما يُحسّ. */
+        const val TICK_MS = 28L
+        const val DONE_MS = 180L
         const val TONE_MS = 45
+        const val TICK_AMP = 160
+        const val DONE_AMP = 255
+
+        @Suppress("DEPRECATION")
+        val SONIFICATION: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
     }
 }
 

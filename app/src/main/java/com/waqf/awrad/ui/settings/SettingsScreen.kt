@@ -196,7 +196,11 @@ fun SettingsScreen(
             Spacer(Modifier.height(6.dp))
             // الضغطُ على الخيار يُسمعه ويُحسّه في حينه، فلا يحتاج المستخدم أن
             // يخرج إلى العدّاد ليعرف ما اختار.
-            val preview = rememberCountFeedback(settings.countFeedback)
+            // كلُّ خيارٍ له مُحسُّه، فيُجرَّب بالضغط عليه ولو لم يكن مختارًا بعد.
+            // ولا تُستدعى `rememberCountFeedback` في لامدا عاديّة: لا يُنادى
+            // التركيبيُّ إلا من تركيبيّ، فتُستدعى لكلّ خيارٍ على حدة.
+            val vibratePreview = rememberCountFeedback(CountFeedback.VIBRATE)
+            val tickPreview = rememberCountFeedback(CountFeedback.TICK)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CountFeedback.entries.forEach { f ->
                     val sel = settings.countFeedback == f
@@ -206,7 +210,14 @@ fun SettingsScreen(
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (sel) c.accent else c.card)
-                            .clickable { onCountFeedback(f); if (sel) preview.tick() }
+                            .clickable {
+                                onCountFeedback(f)
+                                when (f) {
+                                    CountFeedback.VIBRATE -> vibratePreview.tick()
+                                    CountFeedback.TICK -> tickPreview.tick()
+                                    CountFeedback.NONE -> Unit
+                                }
+                            }
                             .padding(vertical = 10.dp),
                         color = if (sel) Color.White else c.ink,
                         textAlign = TextAlign.Center,
@@ -216,7 +227,7 @@ fun SettingsScreen(
             }
             Text(
                 settings.countFeedback.note +
-                    " — واضغط الخيارَ المختارَ مرّةً أخرى لتجرّبه. وعند تمام العدد" +
+                    " — واضغط أيَّ خيارٍ لتجرّبه في حينه. وعند تمام العدد" +
                     " هزّةٌ أطولُ تُعلمك أنّ الوِرد انتهى.",
                 style = MaterialTheme.typography.labelSmall,
                 color = c.mute,
