@@ -2,6 +2,7 @@ package com.waqf.awrad.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -39,6 +41,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.waqf.awrad.data.ThemeMode
+import com.waqf.awrad.data.WindowTint
 import com.waqf.awrad.R
 import com.waqf.awrad.ui.awrad.AwradScreen
 import com.waqf.awrad.ui.awrad.WirdCounterScreen
@@ -46,6 +50,7 @@ import com.waqf.awrad.ui.home.HomeScreen
 import com.waqf.awrad.ui.reader.ReaderScreen
 import com.waqf.awrad.ui.search.SearchScreen
 import com.waqf.awrad.ui.settings.SettingsScreen
+import com.waqf.awrad.ui.theme.colors
 import com.waqf.awrad.ui.theme.AwradTheme
 
 private data class Tab(
@@ -71,6 +76,8 @@ fun AwradApp(
     /** "morning" or "evening" when a reminder was tapped; the reader opens straight on it. */
     openSession: String? = null,
     onSessionOpened: () -> Unit = {},
+    /** يُستدعى حين تُرسم أولُ شاشةٍ باللوحة الصحيحة، فتنصرف شاشةُ الإقلاع. */
+    onFirstFrame: () -> Unit = {},
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val library by vm.library.collectAsStateWithLifecycle()
@@ -101,6 +108,21 @@ fun AwradApp(
     LaunchedEffect(settings.morning, settings.evening) {
         com.waqf.awrad.notify.Reminders.rescheduleAll(context, settings.morning, settings.evening)
     }
+
+    // لونُ خلفيّة اللوحة يُحفَظ ليُصبغ به إطارُ النافذة في الإقلاع التالي، فلا
+    // يومض لونٌ غيرُ لون اللوحة قبل أن تُرسم. انظر data/WindowTint.kt.
+    val systemDark = isSystemInDarkTheme()
+    LaunchedEffect(settings.theme, settings.palette, systemDark) {
+        val dark = when (settings.theme) {
+            ThemeMode.SYSTEM -> systemDark
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
+        WindowTint.write(context, settings.palette.colors(dark).background.toArgb())
+    }
+
+    // الكتابُ مُحمَّلٌ واللوحةُ معروفة: تُرسم الشاشةُ الآن، فتنصرف شاشةُ الإقلاع.
+    LaunchedEffect(library) { if (library != null) onFirstFrame() }
 
     // When the phone has animations turned off, the reader's ripples and pulses go with them,
     // whatever the app's own setting says.
