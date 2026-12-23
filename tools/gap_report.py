@@ -91,13 +91,15 @@ def main() -> None:
     parts: list[str] = []
     q = json.loads((ROOT / "content/qabas/raw.json").read_text(encoding="utf-8"))
     parts += [e["matn"] for e in q["entries"]]
-    for f in sorted(glob.glob(str(ROOT / "content/qabas/reviewed/bab_*.json"))):
+    for f in sorted(glob.glob(str(ROOT / "content/qabas/reviewed/bab_*.json"))) + \
+             sorted(glob.glob(str(ROOT / "content/qabas/reviewed/kabir_*.json"))):
         b = json.loads(Path(f).read_text(encoding="utf-8"))
         for e in b["entries"]:
             parts += [e.get("zikrVocalized") or "", e.get("fadl") or "",
                       e.get("heading") or ""]
             parts += [fl for fl in e.get("flags", [])]   # وفيها «تمام المتن في الكتاب»
-    for f in sorted(glob.glob(str(ROOT / "content/qabas/reviewed/bab_*.md"))):
+    for f in sorted(glob.glob(str(ROOT / "content/qabas/reviewed/bab_*.md"))) + \
+             sorted(glob.glob(str(ROOT / "content/qabas/reviewed/kabir_*.md"))):
         parts.append(Path(f).read_text(encoding="utf-8"))
     # الآياتُ التي يحيل عليها قبس نصُّها في quran.json لا في ملفات المراجعة،
     # فلولا ضمُّها هنا لظهرت كلُّ آيةٍ طبعها الكبيرُ نقصًا. ويُضمّ الرسمُ الإملائيّ
@@ -137,7 +139,8 @@ def main() -> None:
     # أبوابُ قبس المراجَعة، لتمييز «بابٌ ليس في قبس أصلًا» من «بابٌ فيه زيادة».
     # والتمييزُ بمطابقة العنوان على حروفه المجرّدة، فهو دليلٌ لا حكم.
     qbab_titles = []
-    for f in sorted(glob.glob(str(ROOT / "content/qabas/reviewed/bab_*.json"))):
+    for f in sorted(glob.glob(str(ROOT / "content/qabas/reviewed/bab_*.json"))) + \
+             sorted(glob.glob(str(ROOT / "content/qabas/reviewed/kabir_*.json"))):
         qbab_titles.append(json.loads(Path(f).read_text(encoding="utf-8"))["bab"])
 
     qbab_toks: list[set[str]] = []
@@ -199,7 +202,7 @@ def main() -> None:
 
     L = ["# ما في «الصحيح المسند» وليس في «قبس مختار»", "",
          "مولَّد بـ`tools/gap_report.py` بمقارنةٍ آليّةٍ على الحروف المجرّدة،",
-         "على **قبس المراجَع كلّه** (ص٨–١٨٠) ومعه نصُّ الآيات في `quran.json`",
+         "على **ما في التطبيق كلِّه**: قبسٌ المراجَع (ص٨–١٨٠) وأبوابُ التعوّذ\nالمنقولةُ من الكبير، ومعها نصُّ الآيات في `quran.json`",
          "برسميها العثماني والإملائي.", "",
          "> ⚠ **قائمةُ مرشَّحين لا قائمةُ نواقص.** المقارنةُ حرفيّة، فتُخطئ حيث",
          "> يختلف سياقُ الرواية أو رسمُ الكلمة. وقد تحقَّق من إنذاراتٍ كاذبة:",
