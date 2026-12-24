@@ -217,11 +217,12 @@ private fun HiddenDetails(item: Item, fontScale: Float) {
         if (item.grade.isNotBlank()) DetailBlock("الحكم", item.grade, fontScale)
         if (item.takhrij.isNotBlank()) DetailBlock("التخريج", item.takhrij, fontScale)
         item.notes.forEach { DetailBlock("حاشية", it, fontScale) }
-        val ref = buildString {
-            item.num?.let { append("رقم ${it.ar()} · ") }
-            append("الصحيح المسند ص${item.page.ar()}")
+        // اسمُ الكتاب وصفحتُه في `item.source` وقد عُرض أعلاه، وأكثرُ المحتوى من
+        // «قبس مختار» لا من «الصحيح المسند» — وكان هذا السطرُ ينسبه كلَّه إلى
+        // الكبير فيُخطئ القارئَ. فلم يبقَ فيه إلا رقمُ العرض.
+        item.num?.let {
+            Text("رقم ${it.ar()}", color = c.mute, style = MaterialTheme.typography.bodySmall)
         }
-        Text(ref, color = c.mute, style = MaterialTheme.typography.bodySmall)
     }
 }
 

@@ -16,6 +16,7 @@
   * كل `quran_ref` يجب أن يوجد في `quran.json`، ولا يُكتب حرف قرآن هنا.
   * المدخل الذي لا ذكر فيه ولا آية لا يدخل جلسةً، ويبقى في بابه.
   * `quran_portion` حدودُه مفاتيحُ بحثٍ على المصحف لا نصّ؛ فإن لم تُطابق رُفض البناء.
+  * `notes` حواشي الكتاب نفسِه، تُعرض خلف التفاصيل. ولا تُكتب فيها حاشيةٌ من عندنا.
   * `quran_role` = "evidence": آيةٌ استدلّ بها الكتاب، تُعرض نوعَ "quote" بلا عدّاد
     ولا تدخل جلسةً. و"recited": آيةٌ أمر الكتاب بقراءتها، فتُعرض ذكرًا يُتلى.
 
@@ -209,6 +210,7 @@ def make_item(e: dict, iid: str, ayat, names, errs,
             "page": page, "subheading": e.get("heading", ""),
             "zikr": "", "text": body, "count": 0, "fadl": "",
             "grade": grade_line(e), "source": source_line(page, book),
+            "notes": [n for n in (e.get("notes") or []) if isinstance(n, str) and n.strip()],
             "ref": "",
         }
     # آيةٌ ساقها الكتاب استدلالًا لا أمرًا بقراءتها: تُعرض مُعزاةً، ولا تُعدّ،
@@ -227,6 +229,8 @@ def make_item(e: dict, iid: str, ayat, names, errs,
         "fadl": e.get("fadl") or "",
         "grade": grade_line(e),
         "source": source_line(e.get("page_small") or e.get("page_kabir") or 0, book),
+        # حواشي الكتاب: تُعرض خلف «إظهار المصدر والتخريج»، ولا تدخل نصَّ الذكر
+        "notes": [n for n in (e.get("notes") or []) if isinstance(n, str) and n.strip()],
         "ref": ref,
     }
 
