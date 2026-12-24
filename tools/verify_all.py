@@ -74,9 +74,11 @@ def check_reviewed(errs: list[str], warns: list[str]) -> dict:
             if ref_keys is None:
                 ref_keys = set(e)
             extra = set(e) - ref_keys - {"quran_ref", "quran_role", "quran_portion",
-                                         "page_kabir", "page_small", "time", "variants"}
+                                         "page_kabir", "page_small", "time", "variants",
+                                         "notes"}
             missing = ref_keys - set(e) - {"quran_ref", "quran_role", "quran_portion",
-                                           "page_kabir", "page_small", "time", "variants"}
+                                           "page_kabir", "page_small", "time", "variants",
+                                           "notes"}
             if extra:
                 warns.append(f"{tag}: مفاتيح زائدة {sorted(extra)}")
             if missing:
