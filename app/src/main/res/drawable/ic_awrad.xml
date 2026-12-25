@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أورادي: مسبحةٌ — حلقةُ حبّاتٍ وحبّةُ الإمام. ولا يُستعمل هنا رمزٌ فيه
+     تقاطعُ خطّين، فالتطبيق وقفٌ إسلاميّ ولا صليبَ ولا ما يشبهه. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- بلا android:tint: ‏?attr/colorControlNormal من ثيمات AppCompat، وهذا
+         تطبيق Compose فلا يجده AAPT. و‎Icon في Compose يلوّنه من اللوحة. -->
+    <path android:fillColor="#FF000000" android:pathData="M12.00,2.62 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M14.99,3.30 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M17.39,5.22 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M18.73,7.98 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M18.73,11.06 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M17.39,13.82 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M14.99,15.74 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M9.01,15.74 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M6.61,13.82 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M5.27,11.06 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M5.27,7.98 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M6.61,5.22 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M9.01,3.30 a1.08,1.08 0 1,0 0.01,0 Z" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.1" android:fillColor="#00000000" android:strokeLineCap="round" android:pathData="M12.00,16.90 L12.00,17.40" />
+    <path android:fillColor="#FF000000" android:pathData="M12.00,17.15 a1.5,1.5 0 1,0 0.01,0 Z" />
+</vector>
