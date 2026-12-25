@@ -35,6 +35,8 @@ REVIEWED = ROOT / "content" / "qabas" / "reviewed"
 QURAN = ROOT / "content" / "qabas" / "quran.json"
 OUT = ROOT / "app" / "src" / "main" / "assets" / "azkar.json"
 
+import lafz_jalala
+
 HARAKAT = "ً-ْٰۖ-ۭ"
 BOOK = {"title": "قبس مختار من صحيح الأذكار", "author": "مصطفى بن العدوي"}
 
@@ -64,7 +66,8 @@ def check_forbidden(text: str, where: str, errs: list[str]) -> None:
 
 
 def strip_harakat(s: str) -> str:
-    return re.sub(f"[{HARAKAT}ـ]", "", s)
+    """يجرّد التشكيل ويُبقي شدّةَ لفظ الجلالة (قرارُ «اللّه» بالشدّة)."""
+    return lafz_jalala.fix(re.sub(f"[{HARAKAT}ـ]", "", s))
 
 
 def load_quran() -> dict[int, dict[int, str]]:

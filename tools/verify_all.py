@@ -22,6 +22,8 @@ REVIEWED = ROOT / "content" / "qabas" / "reviewed"
 QURAN = ROOT / "content" / "qabas" / "quran.json"
 BUILT = ROOT / "app" / "src" / "main" / "assets" / "azkar.json"
 
+import lafz_jalala
+
 HARAKAT = "".join(chr(c) for c in list(range(0x64B, 0x660)) + [0x670, 0x6E1])
 FORBIDDEN = {
     "\u25cc": "دائرة منقَّطة",
@@ -37,7 +39,8 @@ SHOWN = ("zikr", "zikrVocalized", "fadl", "heading", "grade", "bab", "text", "su
 
 
 def strip_harakat(s: str) -> str:
-    return re.sub(f"[{HARAKAT}ـ]", "", s or "")
+    """يجرّد التشكيل ويُبقي شدّةَ لفظ الجلالة (قرارُ «اللّه» بالشدّة)."""
+    return lafz_jalala.fix(re.sub(f"[{HARAKAT}ـ]", "", s or ""))
 
 
 def fail(errs: list[str], msg: str) -> None:
@@ -185,12 +188,35 @@ def check_built(errs: list[str], warns: list[str]) -> dict:
     return stats
 
 
+def check_lafz_jalala(errs: list[str]) -> int:
+    """اسمُ الجلالة «اللّه» بالشدّة في كلّ ما يُعرض — قرارُ صاحب المشروع.
+
+    والشدّةُ رسمٌ لا حركة، فتثبت في المجرَّد كما تثبت في المشكول. ونصُّ
+    المصحف مستثنًى: `lafz_jalala.fix` لا يمسّه، فما خالف فيه لا يُبلَّغ.
+    """
+    if not BUILT.exists():
+        return 0
+    a = json.loads(BUILT.read_text(encoding="utf-8"))
+    n = 0
+    for c in a.get("categories", []):
+        for i in c["items"]:
+            vals = [i.get(k) for k in ("zikr", "text", "fadl", "heading", "source")]
+            vals += list(i.get("notes") or [])
+            for v in vals:
+                if isinstance(v, str) and v and lafz_jalala.fix(v) != v:
+                    fail(errs, f"«{c['title']}» #{i.get('num')}: "
+                               f"اسمُ الجلالة بلا شدّة — «اللّه» لا «الله»")
+                    n += 1
+    return n
+
+
 def main() -> int:
     errs: list[str] = []
     warns: list[str] = []
     r = check_reviewed(errs, warns)
     check_quran(errs)
     b = check_built(errs, warns)
+    check_lafz_jalala(errs)
 
     print("— المراجعة —")
     print(f"  ملفّات: {r.get('files', 0)} · مداخل: {r.get('entries', 0)} · "

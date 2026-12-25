@@ -57,7 +57,7 @@ data class Item(
 
     /**
      * An ayah the book cites as evidence, not one it tells the reader to recite
-     * («قال الله تعالى» under a chapter on the merit of dhikr, as against «فاقرأ آية الكرسي»).
+     * («قال اللّه تعالى» under a chapter on the merit of dhikr, as against «فاقرأ آية الكرسي»).
      * It is shown as a citation, carries no counter and joins no session, so that nothing
      * sits in the place of «say this» that the book does not ask to be said.
      */

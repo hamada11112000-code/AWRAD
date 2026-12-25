@@ -168,7 +168,7 @@ fun SettingsScreen(
         Card {
             Text("حجم خط الأذكار", style = MaterialTheme.typography.titleSmall, color = c.ink)
             Text(
-                "سبحان الله وبحمده",
+                "سبحان اللّه وبحمده",
                 Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
@@ -275,7 +275,7 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "وقفٌ لله تعالى، لا يُباع. نسأل الله أن يتقبله وأن ينفع به.",
+                        "وقفٌ للّه تعالى، لا يُباع. نسأل اللّه أن يتقبله وأن ينفع به.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.inkSoft,
                     )

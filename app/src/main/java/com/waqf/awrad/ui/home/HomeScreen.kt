@@ -223,7 +223,7 @@ private fun Header(
                         style = MaterialTheme.typography.headlineSmall,
                     )
                     Text(
-                        if (isMorning) "ابدأ يومك بذكر الله" else "اختم يومك بذكر الله",
+                        if (isMorning) "ابدأ يومك بذكر اللّه" else "اختم يومك بذكر اللّه",
                         color = c.inkSoft,
                         style = MaterialTheme.typography.bodySmall,
                     )

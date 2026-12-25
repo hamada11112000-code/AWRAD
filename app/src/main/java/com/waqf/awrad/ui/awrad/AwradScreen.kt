@@ -223,7 +223,7 @@ private fun EmptyState(onAdd: () -> Unit) {
         Text("لم تضف وردًا بعد", color = c.ink, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(6.dp))
         Text(
-            "اختر ذكرًا مثل «لا حول ولا قوة إلا بالله» وحدد عدده، مثلًا مائة مرة، ليظهر هنا كل يوم.",
+            "اختر ذكرًا مثل «لا حول ولا قوة إلا باللّه» وحدد عدده، مثلًا مائة مرة، ليظهر هنا كل يوم.",
             color = c.mute,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,

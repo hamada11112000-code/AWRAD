@@ -207,7 +207,7 @@ fun WirdEditorSheet(
                     value = if (itemId == null) text else "",
                     onValueChange = { text = it; itemId = null },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("مثال: اللهم صل على محمد") },
+                    placeholder = { Text("مثال: اللّهم صل على محمد") },
                     minLines = 2,
                     shape = RoundedCornerShape(14.dp),
                     colors = fieldColors(),
