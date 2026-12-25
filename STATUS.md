@@ -196,5 +196,5 @@ Kotlin + Compose، الفرع `claude/kind-cannon-u4h5lh`.
 - الثانية (ص٤٩–٦٥): تمّت — `content/qabas/TASHKEEL_CHECK_D2.md`.
 - الثالثة (ص٧٤–١٣٢): تمّت — `content/qabas/TASHKEEL_CHECK_D3.md`، وفيها «ظهرانيه» (فضل ٠٣، ص٦٦).
 - الرابعة والخامسة (ص١٣٣–١٨٠): تمّتا — `content/qabas/TASHKEEL_CHECK_D4_D5.md`.
-- الباقي: إعادةُ قراءة ٠١ و٠٣ و٠٤ على الصفحات الكاملة.
+- إعادةُ قراءة ٠١ و٠٣ و٠٤ على الصفحات الكاملة: تمّت — `content/qabas/TASHKEEL_CHECK_B01_B03_B04_PAGES.md`.
 - وأُعيدت سبعُ حركاتٍ كانت رُفعت خطأً من أبواب الصباح والمساء وبعد الصلاة والنوم.
